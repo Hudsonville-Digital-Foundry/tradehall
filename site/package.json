@@ -10,12 +10,12 @@
         "screenshots": "node scripts/screenshots.mjs"
     },
     "dependencies": {
-        "@astrojs/starlight": "^0.43.2",
+        "@astrojs/starlight": "^0.43.3",
         "@fontsource-variable/instrument-sans": "^5.3.1",
-        "astro": "^7.4.14",
+        "astro": "^7.5.0",
         "sharp": "^0.35.6"
     },
     "devDependencies": {
-        "playwright-core": "^1.65.2"
+        "playwright-core": "^1.66.0"
     }
 }
