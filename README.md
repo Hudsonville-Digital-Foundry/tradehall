@@ -5,7 +5,6 @@ Tradehall is a self-hosted portal for service businesses: clients, invoicing, su
 ![The Tradehall staff dashboard: tickets waiting, money outstanding and collected, proposals out, unbilled work, and recent activity](site/src/assets/shots/dashboard.webp)
 
 - **Website and docs:** https://tradehall.hudsonvilledigital.com
-- **Try it in your browser:** https://demo.tradehall.hudsonvilledigital.com (shared, starts over every hour; see [docs/try-the-demo.md](docs/try-the-demo.md))
 - **Install it:** one line on a Linux server, or a hosting template (see [Deploying it](#deploying-it))
 
 Hudsonville Digital Foundry runs its own IT and web business on Tradehall. It's built on [Laravel for Go](https://laravel.com/go) (`go.laravel.com`), which is in beta, so expect some churn before both reach 1.0. Open source under the AGPL-3.0.

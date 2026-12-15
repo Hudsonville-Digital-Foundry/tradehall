@@ -25,7 +25,6 @@ export default defineConfig({
                     label: 'Start here',
                     items: [
                         { label: 'Introduction', slug: 'docs' },
-                        'docs/try-the-demo',
                         'docs/running-locally',
                         'docs/deploying',
                         'docs/sqlite',

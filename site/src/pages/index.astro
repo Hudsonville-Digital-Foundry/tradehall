@@ -2,7 +2,7 @@
 import Phone from '../components/Phone.astro';
 import Shot from '../components/Shot.astro';
 import Marketing from '../layouts/Marketing.astro';
-import { demo, repo, url } from '../site';
+import { repo, url } from '../site';
 
 import agent from '../assets/shots/agent.webp';
 import automationEditor from '../assets/shots/automation-editor.webp';
@@ -225,7 +225,7 @@ const install =
                 </p>
                 <div class="actions">
                     <a class="button" href={url('docs/deploying/')}>Install Tradehall</a>
-                    <a class="button ghost" href={demo}>Try the demo</a>
+                    <a class="button ghost" href={url('docs/running-locally/')}>Run it locally</a>
                 </div>
                 <p class="fine">Runs on Go and PostgreSQL. Works with Stripe and Claude.</p>
             </div>
@@ -421,7 +421,6 @@ const install =
             <h2>Bring your clients, invoices, and tickets under one roof.</h2>
             <div class="actions center">
                 <a class="button" href={url('docs/deploying/')}>Install Tradehall</a>
-                <a class="button ghost" href={demo}>Try the demo</a>
                 <a class="button ghost" href={url('docs/')}>Read the docs</a>
             </div>
         </div>
