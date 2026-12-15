@@ -324,7 +324,7 @@ This release covers the whole path from a referral to a signed client: leads, a 
 
 - **Welcome tour.** Everyone gets a short tour on their first sign-in: staff see a stop for each page in their sidebar, and client contacts a tour of the portal. Close it at any point and pick it up from Take the tour at the bottom of the sidebar or with Ctrl+K. The card can shrink to a small bar, and pages leave room for it so nothing ends up underneath. See [Themes and keyboard shortcuts](themes-and-shortcuts.md#the-welcome-tour).
 - **Sent email.** Settings > Sent email lists every email Tradehall sent, logged, or couldn't send in the last 30 days, with a preview of each as the client saw it and the server's answer when one failed. Emails that hold a sign-in link keep only their subject and recipients. See [Sending email](sending-email.md#sent-email).
-- **Public demo mode.** `TRADEHALL_DEMO=true` turns an install into a public demo with one-click sign-in for an owner, a technician, and a client, hourly resets, per-visitor limits, optional Claude moderation of what visitors save, and nothing sent to email, Stripe, or any other service. It's meant for a server of its own. See [Running a public demo](demo.md), or [try the demo](try-the-demo.md).
+- **Public demo mode.** `TRADEHALL_DEMO=true` turns an install into a public demo with one-click sign-in for an owner, a technician, and a client, hourly resets, per-visitor limits, optional Claude moderation of what visitors save, and nothing sent to email, Stripe, or any other service. It's meant for a server of its own. See [Running a public demo](demo.md).
 
 ### Improved
 

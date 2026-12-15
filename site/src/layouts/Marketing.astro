@@ -1,7 +1,7 @@
 ---
 import '@fontsource-variable/instrument-sans';
 import '../styles/marketing.css';
-import { demo, repo, url } from '../site';
+import { repo, url } from '../site';
 
 interface Props {
     title: string;
@@ -44,7 +44,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
                 <nav aria-label="Main">
                     <a class="hide-sm" href={url('#features')}>Features</a>
                     <a class="hide-sm" href={url('#self-host')}>Self-hosting</a>
-                    <a class="hide-sm" href={demo}>Demo</a>
                     <a href={url('docs/')}>Docs</a>
                     <a class="hide-sm" href={url('docs/license/')}>License</a>
                     <a class="button small" href={repo}>GitHub</a>
@@ -61,7 +60,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
                     AGPL-3.0.
                 </p>
                 <nav aria-label="Footer">
-                    <a href={demo}>Demo</a>
                     <a href={url('docs/')}>Docs</a>
                     <a href={url('docs/deploying/')}>Deploying</a>
                     <a href={url('docs/license/')}>License</a>
