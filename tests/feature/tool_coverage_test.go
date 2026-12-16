@@ -43,7 +43,7 @@ var toolsFor = map[string][]string{
 	"PUT /contracts/{contract}":                              {"contracts_update"},
 	"POST /contracts/{contract}/send":                        {"contracts_send"},
 	"POST /contracts/{contract}/withdraw":                    {"contracts_withdraw"},
-	"PUT /domains/{domain}":                                  {"domains_assign"},
+	"PUT /domains/{domain}":                                  {"domains_assign", "domains_set_billing"},
 	"POST /domain-syncs":                                     {"domains_sync"},
 	"POST /domains/{domain}/exclusion":                       {"domains_exclude"},
 	"DELETE /domains/{domain}/exclusion":                     {"domains_include"},

@@ -211,6 +211,7 @@ func show(r *web.Request) *web.Response {
 		"billing": map[string]any{
 			"enabled": options.BillRenewals, "yearly_price": yearlyPrice(domain, options),
 			"default_price": options.RenewalPrice, "markup": options.RenewalMarkup,
+			"markup_max": options.RenewalMarkupMax,
 		},
 	})
 }

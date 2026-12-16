@@ -698,3 +698,38 @@ func TestExcludedDomainsAreLeftAloneUntilIncluded(t *testing.T) {
 		t.Fatal("domains_exclude didn't exclude the domain")
 	}
 }
+
+func TestMarkupCapAndBillingTool(t *testing.T) {
+	c := tests.New(t)
+	cf := newFakeCloudflare(c)
+	cf.set(func(f *fakeCloudflare) {
+		f.registrations = []map[string]any{
+			registrationFor("plain.com", time.Now().AddDate(0, 0, 200), true),
+			registrationFor("premium.games", time.Now().AddDate(0, 0, 200), true),
+		}
+	})
+	connect(t, c)
+	owner := tests.Owner(c)
+
+	c.ActingAs(owner).From("/settings/domains").PutJSON("/settings/domains", map[string]any{
+		"reminder_days": []int{30}, "bill_renewals": true, "renewal_markup": "50", "renewal_markup_max": "twenty",
+	}).AssertInvalid("renewal_markup_max")
+	c.ActingAs(owner).PutJSON("/settings/domains", map[string]any{
+		"reminder_days": []int{30}, "bill_renewals": true, "renewal_markup": "50", "renewal_markup_max": "20",
+	}).AssertRedirect("/settings/domains")
+
+	plain, premium := domainNamed(t, c, "plain.com"), domainNamed(t, c, "premium.games")
+	result := runTool(t, c, owner, "domains_set_billing", map[string]any{"domain_id": plain.ID, "cost_per_year": "10.44"})
+	if !strings.Contains(result, `"yearly_price":"15.66"`) {
+		t.Fatalf("a 50%% markup on 10.44 gave %s", result)
+	}
+	result = runTool(t, c, owner, "domains_set_billing", map[string]any{"domain_id": premium.ID, "cost_per_year": "90"})
+	if !strings.Contains(result, `"yearly_price":"110.00"`) && !strings.Contains(result, `"yearly_price":"110"`) {
+		t.Fatalf("the markup on a premium domain wasn't capped at 20: %s", result)
+	}
+
+	runTool(t, c, owner, "domains_set_billing", map[string]any{"domain_id": plain.ID, "bill_renewals": false, "price_per_year": "15"})
+	c.AssertDatabaseHas("domains", db.Values{"id": plain.ID, "bill_renewals": false, "renewal_price": "15.00"})
+	runTool(t, c, owner, "domains_set_billing", map[string]any{"domain_id": plain.ID, "price_per_year": ""})
+	c.AssertDatabaseHas("domains", db.Values{"id": plain.ID, "bill_renewals": false, "renewal_price": nil})
+}

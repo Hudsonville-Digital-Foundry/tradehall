@@ -74,10 +74,10 @@ Agents can listen for the `domains.domain_expiring` signal, which only fires for
 Turn on **Bill clients when a domain renews** in Settings > Domains to send renewals to invoicing. When a sync sees a domain's expiry date move forward (or staff move a date forward on a domain registered elsewhere), Tradehall records the renewal once for that new date and, if the domain has a client, adds a line to the client's unbilled work, which their next invoice picks up. The line is the years added (rounded, at least one) times a yearly price:
 
 1. The domain's own **Price a year**, if set.
-2. Otherwise its **Cost a year** (what the registrar charges) plus the markup percent from settings.
+2. Otherwise its **Cost a year** (what the registrar charges) plus the markup percent from settings. If **Most markup a year** is set, the markup on one year is no more than that amount, so a premium domain isn't overcharged. For example, with 50% and a $20 most, a $10.44 domain is $15.66 a year and a $90 one is $110.
 3. Otherwise the default price a year from settings.
 
-Nothing is billed when billing is off, the domain is unticked for billing (for example, the client pays the registrar directly), it has no client, or the price is zero. The domain page lists each renewal and whether it was billed, and every renewal fires `domains.domain_renewed`. Namecheap domains get their cost from Namecheap; Cloudflare's API has no prices, so those are entered in Tradehall.
+Nothing is billed when billing is off, the domain is unticked for billing (for example, the client pays the registrar directly, or a recurring invoice already covers it), it has no client, or the price is zero. The domain page lists each renewal and whether it was billed, and every renewal fires `domains.domain_renewed`. Namecheap domains get their cost from Namecheap; Cloudflare's API has no prices, so those are entered in Tradehall.
 
 ## Tools for agents and MCP clients
 
@@ -86,6 +86,7 @@ Nothing is billed when billing is off, the domain is unticked for billing (for e
 | `domains_list` | Lists domains, filtered by client, expiring within a number of days, unassigned, or part of the name. Excluded domains are left out unless `excluded` is true. |
 | `domains_get` | One domain by ID or name, with its DNS records |
 | `domains_assign` | Assigns a domain to a client, or unassigns it |
+| `domains_set_billing` | Turns renewal billing on or off for a domain and sets its cost or fixed price a year |
 | `domains_exclude` | Excludes a domain from syncs, reminders, billing, and the portal |
 | `domains_include` | Includes an excluded domain again |
 | `domains_sync` | Queues a sync of every Cloudflare connection and the Namecheap account |

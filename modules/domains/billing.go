@@ -41,14 +41,17 @@ func renewalYears(from, to date.Date) int {
 }
 
 // yearlyPrice is what the client pays for one year of the domain: the domain's own price, else its
-// registrar cost plus the markup, else the default price. Zero means don't bill.
+// registrar cost plus the markup (no more than the markup cap), else the default price. Zero means don't bill.
 func yearlyPrice(domain Domain, options Options) numeric.Decimal {
 	switch {
 	case domain.RenewalPrice != nil:
 		return *domain.RenewalPrice
 	case domain.RenewalCost != nil:
-		markup := numeric.FromInt(100).Add(options.RenewalMarkup).Div(numeric.FromInt(100), 6)
-		return domain.RenewalCost.Mul(markup).Round(2)
+		markup := domain.RenewalCost.Mul(options.RenewalMarkup).Div(numeric.FromInt(100), 6)
+		if options.RenewalMarkupMax.Sign() > 0 && markup.Cmp(options.RenewalMarkupMax) > 0 {
+			markup = options.RenewalMarkupMax
+		}
+		return domain.RenewalCost.Add(markup).Round(2)
 	default:
 		return options.RenewalPrice
 	}

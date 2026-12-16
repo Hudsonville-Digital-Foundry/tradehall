@@ -29,6 +29,8 @@ type Options struct {
 	RenewalPrice numeric.Decimal `json:"renewal_price"`
 	// RenewalMarkup is the percent added to a domain's registrar cost.
 	RenewalMarkup numeric.Decimal `json:"renewal_markup"`
+	// RenewalMarkupMax caps the markup on one domain-year, so a premium domain isn't overcharged. Zero is no cap.
+	RenewalMarkupMax numeric.Decimal `json:"renewal_markup_max"`
 }
 
 func defaultOptions() Options {
