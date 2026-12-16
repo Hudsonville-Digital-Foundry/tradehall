@@ -62,6 +62,7 @@ type OptionsForm struct {
 	BillRenewals  bool     `json:"bill_renewals"`
 	RenewalPrice  string   `json:"renewal_price"`
 	RenewalMarkup string   `json:"renewal_markup"`
+	MarkupMax     string   `json:"renewal_markup_max"`
 }
 
 func (f *OptionsForm) Rules() validation.Rules {
@@ -69,6 +70,7 @@ func (f *OptionsForm) Rules() validation.Rules {
 		rule.Field(&f.ReminderDays, rule.Max(10)),
 		rule.Field(&f.RenewalPrice, rule.Max(12)),
 		rule.Field(&f.RenewalMarkup, rule.Max(12)),
+		rule.Field(&f.MarkupMax, rule.Max(12)),
 	)
 }
 
@@ -108,12 +110,19 @@ func updateSettings(r *web.Request) *web.Response {
 	if !ok {
 		return web.Invalid("renewal_markup", "Enter the markup as a percent, such as 50.")
 	}
+	markupMax, ok := parseMoney(form.MarkupMax)
+	if !ok {
+		return web.Invalid("renewal_markup_max", "Enter the most markup a year as an amount, such as 20.00.")
+	}
 	options := Options{ReminderDays: days, PortalFields: chosen, BillRenewals: form.BillRenewals}
 	if price != nil {
 		options.RenewalPrice = *price
 	}
 	if markup != nil {
 		options.RenewalMarkup = *markup
+	}
+	if markupMax != nil {
+		options.RenewalMarkupMax = *markupMax
 	}
 	if err := SaveOptions(r, options); err != nil {
 		return web.Fail(err)

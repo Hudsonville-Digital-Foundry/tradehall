@@ -67,6 +67,7 @@ interface Billing {
     yearly_price: string;
     default_price: string;
     markup: string;
+    markup_max: string;
 }
 
 interface Props {
@@ -377,8 +378,8 @@ export default function DomainShow({
                                             error={form.errors.renewal_cost}
                                             hint={
                                                 domain.registrar === 'namecheap'
-                                                    ? `From Namecheap's price on each sync. Plus ${Number(billing.markup)}% markup`
-                                                    : `Plus ${Number(billing.markup)}% markup`
+                                                    ? `From Namecheap's price on each sync. ${markupHint(billing)}`
+                                                    : markupHint(billing)
                                             }
                                         >
                                             <Input
@@ -460,4 +461,12 @@ export default function DomainShow({
             </div>
         </AppLayout>
     );
+}
+
+function markupHint(billing: Billing) {
+    const max = Number(billing.markup_max);
+
+    return max > 0
+        ? `Plus ${Number(billing.markup)}% markup, at most ${formatMoney(billing.markup_max)}`
+        : `Plus ${Number(billing.markup)}% markup`;
 }

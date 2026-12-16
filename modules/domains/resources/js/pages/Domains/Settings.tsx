@@ -41,6 +41,7 @@ interface Props {
         bill_renewals: boolean;
         renewal_price: string;
         renewal_markup: string;
+        renewal_markup_max: string;
     };
     connections: { connection: Connection; domains: number; latest_sync: SyncRun | null; missing: string[] }[];
     sections: string[];
@@ -172,6 +173,7 @@ export default function DomainSettings({ options, connections, sections, nameche
         bill_renewals: options.bill_renewals,
         renewal_price: Number(options.renewal_price) ? options.renewal_price : '',
         renewal_markup: Number(options.renewal_markup) ? options.renewal_markup : '',
+        renewal_markup_max: Number(options.renewal_markup_max) ? options.renewal_markup_max : '',
     });
 
     return (
@@ -306,6 +308,18 @@ export default function DomainSettings({ options, connections, sections, nameche
                                         placeholder="50"
                                         value={settings.data.renewal_markup}
                                         onChange={(event) => settings.setData('renewal_markup', event.target.value)}
+                                    />
+                                </Field>
+                                <Field
+                                    label="Most markup a year"
+                                    error={settings.errors.renewal_markup_max}
+                                    hint="Caps the markup on each domain, so premium domains aren't overcharged. Blank for no cap."
+                                >
+                                    <Input
+                                        inputMode="decimal"
+                                        placeholder="20.00"
+                                        value={settings.data.renewal_markup_max}
+                                        onChange={(event) => settings.setData('renewal_markup_max', event.target.value)}
                                     />
                                 </Field>
                             </div>

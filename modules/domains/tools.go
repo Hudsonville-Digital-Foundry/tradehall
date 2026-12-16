@@ -3,6 +3,7 @@ package domains
 import (
 	"context"
 	"strings"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -55,6 +56,24 @@ func allTools() []tools.Tool {
 				"required": []string{"domain_id", "client_id"},
 			},
 			Permission: ManagePermission, Effect: tools.Write, Run: assignTool,
+		},
+		{
+			Name: "domains_set_billing", Module: "domains", Title: "Set how a domain's renewals are billed",
+			Description: "Choose whether a domain's renewals go on its client's next invoice, and what the registrar " +
+				"charges (cost_per_year, which the markup in Settings > Domains is added to) or a fixed price_per_year that " +
+				"overrides it. Turn billing off for a domain the client already pays for another way, such as a recurring " +
+				"invoice, so it isn't billed twice. Leave out what shouldn't change; send an empty string to clear a cost or price.",
+			Schema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"domain_id":      id,
+					"bill_renewals":  map[string]any{"type": "boolean"},
+					"cost_per_year":  map[string]any{"type": "string", "description": "Such as 10.44."},
+					"price_per_year": map[string]any{"type": "string", "description": "Such as 15.00."},
+				},
+				"required": []string{"domain_id"},
+			},
+			Permission: ManagePermission, Effect: tools.Write, Run: setBillingTool,
 		},
 		{
 			Name: "domains_exclude", Module: "domains", Title: "Exclude a domain from Tradehall",
@@ -341,4 +360,55 @@ func pricesTool(ctx context.Context, call tools.Invocation) (any, error) {
 	}
 
 	return map[string]any{"prices": prices, "not_offered": missing, "term": "1 year renewal"}, nil
+}
+
+type billingInput struct {
+	BillRenewals *bool   `json:"bill_renewals"`
+	CostPerYear  *string `json:"cost_per_year"`
+	PricePerYear *string `json:"price_per_year"`
+}
+
+func setBillingTool(ctx context.Context, call tools.Invocation) (any, error) {
+	domain, err := manageable(ctx, call)
+	if err != nil {
+		return nil, err
+	}
+	input, err := tools.Input[billingInput](call)
+	if err != nil {
+		return nil, err
+	}
+	values := db.Values{"updated_at": time.Now()}
+	if input.BillRenewals != nil {
+		values["bill_renewals"] = *input.BillRenewals
+	}
+	if input.CostPerYear != nil {
+		cost, ok := parseMoney(*input.CostPerYear)
+		if !ok {
+			return nil, tools.InvalidInput("cost_per_year is an amount, such as 10.44.")
+		}
+		values["renewal_cost"] = cost
+	}
+	if input.PricePerYear != nil {
+		price, ok := parseMoney(*input.PricePerYear)
+		if !ok {
+			return nil, tools.InvalidInput("price_per_year is an amount, such as 15.00.")
+		}
+		values["renewal_price"] = price
+	}
+	if err := model.Update(ctx, &domain, values); err != nil {
+		return nil, err
+	}
+	if domain, err = model.Find[Domain](ctx, domain.ID); err != nil {
+		return nil, err
+	}
+	options, err := currentOptions(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]any{
+		"domain": payload(domain), "bill_renewals": domain.BillRenewals, "cost_per_year": domain.RenewalCost,
+		"price_per_year": domain.RenewalPrice, "yearly_price": yearlyPrice(domain, options),
+		"billing_on_in_settings": options.BillRenewals,
+	}, nil
 }
