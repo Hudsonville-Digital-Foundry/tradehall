@@ -80,6 +80,33 @@ func allTools() []tools.Tool {
 			},
 			Permission: manageInvoices, Effect: tools.Write, Run: createTool,
 		},
+		{
+			Name: "invoicing_list_unbilled", Module: "invoicing", Title: "List unbilled work",
+			Description: "Work waiting to be invoiced, grouped by client with each client's total, largest first: " +
+				"logged hours, completed milestone fees, domain renewals, agreement charges, and revenue shares. " +
+				"Each item says which module recorded it. Pass client_id for one client.",
+			Schema: map[string]any{
+				"type":       "object",
+				"properties": map[string]any{"client_id": map[string]any{"type": "integer"}},
+			},
+			Permission: viewInvoices, Effect: tools.Read, Run: listUnbilledTool,
+		},
+		{
+			Name: "invoicing_invoice_unbilled", Module: "invoicing", Title: "Invoice unbilled work",
+			Description: "Issue an invoice to a client for their unbilled work: all of it, or only the items in " +
+				"item_ids (from invoicing_list_unbilled). Each item becomes a line and is marked billed. Issuing " +
+				"emails the invoice to the client right away, so show the user the items and total and confirm first.",
+			Schema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"client_id": map[string]any{"type": "integer"},
+					"item_ids":  map[string]any{"type": "array", "items": map[string]any{"type": "integer"}, "description": "Defaults to all of the client's unbilled work."},
+					"due_on":    map[string]any{"type": "string", "description": "YYYY-MM-DD. Defaults to 30 days from today."},
+				},
+				"required": []string{"client_id"},
+			},
+			Permission: manageInvoices, Effect: tools.Write, Run: invoiceUnbilledTool,
+		},
 		importToolDefinition(),
 		{
 			Name: "invoicing_record_payment", Module: "invoicing", Title: "Record a payment",
@@ -524,4 +551,78 @@ func sendQuoteTool(ctx context.Context, call tools.Invocation) (any, error) {
 	}
 
 	return map[string]any{"quote": quote}, nil
+}
+
+func listUnbilledTool(ctx context.Context, call tools.Invocation) (any, error) {
+	input, err := tools.Input[struct {
+		ClientID *int64 `json:"client_id"`
+	}](call)
+	if err != nil {
+		return nil, err
+	}
+	if input.ClientID != nil {
+		if err := toolClient(ctx, call.User, viewInvoices, *input.ClientID); err != nil {
+			return nil, err
+		}
+	}
+
+	groups, err := unbilledByClient(ctx, call.User, input.ClientID)
+	if err != nil {
+		return nil, err
+	}
+	total := numeric.FromInt(0)
+	clients := make([]map[string]any, 0, len(groups))
+	for _, group := range groups {
+		total = total.Add(group.Total)
+		items := make([]map[string]any, 0, len(group.Items))
+		for _, item := range group.Items {
+			items = append(items, map[string]any{
+				"id": item.ID, "source": item.Source, "description": item.Description,
+				"quantity": item.Quantity, "unit_price": item.UnitPrice, "amount": item.Amount(),
+				"recorded_at": item.CreatedAt,
+			})
+		}
+		clients = append(clients, map[string]any{
+			"client_id": group.Client.ID, "client_name": group.Client.Name, "total": group.Total, "items": items,
+		})
+	}
+
+	return map[string]any{"clients": clients, "total": total}, nil
+}
+
+type toolUnbilled struct {
+	ClientID int64      `json:"client_id"`
+	ItemIDs  []int64    `json:"item_ids"`
+	DueOn    *date.Date `json:"due_on"`
+}
+
+func invoiceUnbilledTool(ctx context.Context, call tools.Invocation) (any, error) {
+	input, err := tools.Input[toolUnbilled](call)
+	if err != nil {
+		return nil, err
+	}
+	if err := toolClient(ctx, call.User, manageInvoices, input.ClientID); err != nil {
+		return nil, err
+	}
+
+	today := date.Of(date.Now(ctx))
+	dueOn := today.AddDays(30)
+	if input.DueOn != nil {
+		dueOn = *input.DueOn
+	}
+	if dueOn.Before(today) {
+		return nil, tools.InvalidInput("due_on can't be in the past.")
+	}
+
+	invoice, err := InvoiceUnbilled(ctx, input.ClientID, today, dueOn, input.ItemIDs...)
+	if errors.Is(err, ErrWorkTaken) {
+		return nil, tools.InvalidInput("Some of those items aren't this client's unbilled work. List it again with invoicing_list_unbilled.")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if invoice == nil {
+		return nil, &tools.Error{Kind: tools.KindFailed, Message: "This client has no unbilled work."}
+	}
+	return map[string]any{"invoice": invoice}, nil
 }

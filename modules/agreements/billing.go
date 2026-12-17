@@ -300,7 +300,7 @@ func billNext(ctx context.Context, agreement *Agreement) (Bill, error) {
 			return err
 		}
 
-		invoice, err := invoicing.InvoiceUnbilled(ctx, agreement.ClientID, start)
+		invoice, err := invoicing.InvoiceUnbilled(ctx, agreement.ClientID, start, start.AddDays(30))
 		if err != nil {
 			return err
 		}

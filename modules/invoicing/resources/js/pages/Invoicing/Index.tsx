@@ -100,7 +100,14 @@ export default function InvoicesIndex({
         <AppLayout title="Invoices">
             <PageHeader
                 title="Invoices"
-                actions={can_create && <ButtonLink href="/invoices/create">New invoice</ButtonLink>}
+                actions={
+                    <>
+                        <ButtonLink href="/invoices/unbilled" variant="outline">
+                            Unbilled work
+                        </ButtonLink>
+                        {can_create && <ButtonLink href="/invoices/create">New invoice</ButtonLink>}
+                    </>
+                }
             />
             <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
                 <Stat label="Recurring per month" value={formatMoney(monthly_revenue)} />

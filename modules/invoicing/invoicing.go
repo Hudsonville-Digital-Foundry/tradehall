@@ -95,6 +95,7 @@ func (*Invoicing) Register(app *laravel.Registrar) error {
 		route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 			route.Get("/invoices", index)
 			route.Get("/invoices/create", create)
+			route.Get("/invoices/unbilled", unbilledIndex)
 			route.Post("/invoices", store)
 			route.Get("/invoices/{invoice}", show)
 			route.Get("/invoices/{invoice}/print", printable)

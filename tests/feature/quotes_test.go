@@ -131,7 +131,7 @@ func TestVoidingAnInvoiceReleasesItsWork(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	invoice, err := invoicing.InvoiceUnbilled(c.Context(), client.ID, date.Today(c.Context()))
+	invoice, err := invoicing.InvoiceUnbilled(c.Context(), client.ID, date.Today(c.Context()), date.Today(c.Context()).AddDays(30))
 	if err != nil || invoice == nil {
 		t.Fatalf("nothing was invoiced (%v)", err)
 	}

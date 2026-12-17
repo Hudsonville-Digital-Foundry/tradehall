@@ -6,23 +6,32 @@ import AppLayout from '@/layouts/AppLayout';
 import { formatMoney } from '@/lib/format';
 import type { Client } from '@/types';
 
-import LineEditor, { blankLine, linesTotal } from './LineEditor';
+import LineEditor, { type EditableLine, blankLine, linesTotal } from './LineEditor';
 
 interface Props {
     clients: Client[];
     client_id: number | null;
     issued_on: string;
     due_on: string;
+    /** The client's unbilled work, when the invoice was started from it. */
+    lines?: { description: string; quantity: string; unit_price: string; billable_item_id: number | null }[];
 }
 
-export default function InvoicesCreate({ clients, client_id, issued_on, due_on }: Props) {
+export default function InvoicesCreate({ clients, client_id, issued_on, due_on, lines = [] }: Props) {
+    const work: EditableLine[] = lines.map((line) => ({
+        description: line.description,
+        quantity: String(Number(line.quantity)),
+        unit_price: line.unit_price,
+        billable_item_id: line.billable_item_id ?? undefined,
+    }));
     const form = useForm({
         client_id: client_id ? String(client_id) : '',
         issued_on,
         due_on,
         notes: '',
-        lines: [{ ...blankLine }],
+        lines: work.length > 0 ? work : [{ ...blankLine }],
     });
+    const billsWork = form.data.lines.some((line) => line.billable_item_id);
     const errors = form.errors as Record<string, string | undefined>;
     const total = linesTotal(form.data.lines);
 
@@ -33,14 +42,28 @@ export default function InvoicesCreate({ clients, client_id, issued_on, due_on }
 
     return (
         <AppLayout title="New invoice">
-            <PageHeader title="New invoice" />
+            <PageHeader
+                title="New invoice"
+                description={
+                    billsWork
+                        ? "Filled in from this client's unbilled work. Edit or remove lines before issuing; work you remove stays unbilled."
+                        : undefined
+                }
+            />
             <Panel>
                 <form onSubmit={submit} className="space-y-6">
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                         <Field label="Client" error={errors.client_id}>
                             <select
                                 value={form.data.client_id}
-                                onChange={(e) => form.setData('client_id', e.target.value)}
+                                onChange={(e) =>
+                                    // Work belongs to its client, so lines from it stop billing it under another.
+                                    form.setData((data) => ({
+                                        ...data,
+                                        client_id: e.target.value,
+                                        lines: data.lines.map((line) => ({ ...line, billable_item_id: undefined })),
+                                    }))
+                                }
                                 className={inputClass}
                             >
                                 <option value="">Choose a client</option>

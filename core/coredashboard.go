@@ -37,13 +37,13 @@ func unbilledWork(ctx context.Context, user *models.User) ([]dashboard.Widget, e
 	}
 
 	stat := dashboard.MoneyStat("Unbilled work", total).WithDetail(detail)
-	// Only staff who can write invoices get a link to the new invoice page.
-	canInvoice, err := user.Can(ctx, "invoicing.invoices.manage")
+	// Staff who can see invoices get a link to the unbilled work, listed by client.
+	canSee, err := user.Can(ctx, "invoicing.invoices.view")
 	if err != nil {
 		return nil, err
 	}
-	if canInvoice {
-		stat = stat.WithHref("/invoices/create")
+	if canSee && len(clients) > 0 {
+		stat = stat.WithHref("/invoices/unbilled")
 	}
 
 	return []dashboard.Widget{stat}, nil
