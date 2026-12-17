@@ -29,6 +29,8 @@ import (
 
 type CreateQuery struct {
 	Client *int64 `json:"client"`
+	// Unbilled fills the new invoice with the client's unbilled work.
+	Unbilled bool `json:"unbilled"`
 }
 
 type NewInvoice struct {
@@ -52,6 +54,8 @@ type NewLine struct {
 	Description string          `json:"description"`
 	Quantity    numeric.Decimal `json:"quantity"`
 	UnitPrice   numeric.Decimal `json:"unit_price"`
+	// BillableItemID is the unbilled work the line bills, when it came from there.
+	BillableItemID *int64 `json:"billable_item_id"`
 }
 
 func (f *NewLine) Rules() validation.Rules {
@@ -175,11 +179,26 @@ func create(r *web.Request) *web.Response {
 	}
 	today := date.Of(date.Now(r))
 
+	lines := []NewLine{}
+	if query.Client != nil && query.Unbilled {
+		if err := staffClient(r, manageInvoices, *query.Client); err != nil {
+			return web.Fail(err)
+		}
+		items, err := corebilling.Unbilled(r, *query.Client)
+		if err != nil {
+			return web.Fail(err)
+		}
+		for _, line := range WorkLines(items) {
+			lines = append(lines, NewLine{Description: line.Description, Quantity: line.Quantity, UnitPrice: line.UnitPrice, BillableItemID: line.BillableItemID})
+		}
+	}
+
 	return inertia.Render("Invoicing/Create", inertia.Props{
 		"clients":   clients,
 		"client_id": query.Client,
 		"issued_on": today,
 		"due_on":    today.AddDays(30),
+		"lines":     lines,
 	})
 }
 
@@ -198,10 +217,13 @@ func store(r *web.Request) *web.Response {
 
 	draft := Draft{ClientID: input.ClientID, IssuedOn: input.IssuedOn, DueOn: input.DueOn, Notes: input.Notes}
 	for _, line := range input.Lines {
-		draft.Lines = append(draft.Lines, Line{Description: line.Description, Quantity: line.Quantity, UnitPrice: line.UnitPrice})
+		draft.Lines = append(draft.Lines, Line{Description: line.Description, Quantity: line.Quantity, UnitPrice: line.UnitPrice, BillableItemID: line.BillableItemID})
 	}
 
 	invoice, err := Issue(r, draft)
+	if errors.Is(err, ErrWorkTaken) {
+		return web.Invalid("lines", "Some of this work was billed already or belongs to another client. Start the invoice again from Unbilled work.")
+	}
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -619,7 +641,8 @@ func clientStore(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	invoice, err := InvoiceUnbilled(r, client.ID, date.Of(date.Now(r)))
+	today := date.Of(date.Now(r))
+	invoice, err := InvoiceUnbilled(r, client.ID, today, today.AddDays(30))
 	if err != nil {
 		return web.Fail(err)
 	}

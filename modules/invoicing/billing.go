@@ -31,11 +31,43 @@ type Draft struct {
 	Lines    []Line
 }
 
-// Issue creates an invoice from a draft and announces it.
+// ErrWorkTaken is returned when a draft line bills work that another invoice billed already or that
+// belongs to another client.
+var ErrWorkTaken = errors.New("some of this work was billed already or belongs to another client")
+
+// Issue creates an invoice from a draft and announces it. Unbilled work its lines carry is marked
+// billed by the invoice, so no other invoice picks it up again.
 func Issue(ctx context.Context, draft Draft) (Invoice, error) {
 	var invoice Invoice
 
+	work := make([]int64, 0, len(draft.Lines))
+	seen := map[int64]bool{}
+	for _, line := range draft.Lines {
+		if line.BillableItemID == nil {
+			continue
+		}
+		if seen[*line.BillableItemID] {
+			return invoice, ErrWorkTaken
+		}
+		seen[*line.BillableItemID] = true
+		work = append(work, *line.BillableItemID)
+	}
+
 	err := db.Transaction(ctx, func(ctx context.Context) error {
+		if len(work) > 0 {
+			open, err := model.Query[models.BillableItem]().
+				WhereIn("id", work).
+				WhereEq("client_id", draft.ClientID).
+				WhereNull("billed_at").
+				Count(ctx)
+			if err != nil {
+				return err
+			}
+			if open != len(work) {
+				return ErrWorkTaken
+			}
+		}
+
 		number, err := nextNumber(ctx)
 		if err != nil {
 			return err
@@ -73,6 +105,11 @@ func Issue(ctx context.Context, draft Draft) (Invoice, error) {
 		if err := model.Update(ctx, &invoice, db.Values{"total": total}); err != nil {
 			return err
 		}
+		if len(work) > 0 {
+			if err := corebilling.MarkBilled(ctx, work, invoice.Number); err != nil {
+				return err
+			}
+		}
 		if err := auditInvoice(ctx, "invoice.issued", "Issued", invoice, map[string]any{"total": total.String()}); err != nil {
 			return err
 		}
@@ -83,39 +120,50 @@ func Issue(ctx context.Context, draft Draft) (Invoice, error) {
 	return invoice, err
 }
 
-// InvoiceUnbilled invoices every unbilled item another module recorded for the client. It returns
-// nil when there is nothing to invoice.
-func InvoiceUnbilled(ctx context.Context, clientID int64, issuedOn date.Date) (*Invoice, error) {
+// InvoiceUnbilled invoices the client's unbilled work: all of it, or only the items in only. It
+// returns nil when there is nothing to invoice.
+func InvoiceUnbilled(ctx context.Context, clientID int64, issuedOn, dueOn date.Date, only ...int64) (*Invoice, error) {
 	items, err := corebilling.Unbilled(ctx, clientID)
-	if err != nil || len(items) == 0 {
+	if err != nil {
 		return nil, err
 	}
-
-	var invoice Invoice
-	err = db.Transaction(ctx, func(ctx context.Context) error {
-		draft := Draft{ClientID: clientID, IssuedOn: issuedOn, DueOn: issuedOn.AddDays(30)}
-		ids := make([]int64, 0, len(items))
+	if len(only) > 0 {
+		wanted := map[int64]bool{}
+		for _, id := range only {
+			wanted[id] = true
+		}
+		picked := items[:0]
 		for _, item := range items {
-			draft.Lines = append(draft.Lines, Line{
-				Description:    item.Description,
-				Quantity:       item.Quantity,
-				UnitPrice:      item.UnitPrice,
-				BillableItemID: &item.ID,
-			})
-			ids = append(ids, item.ID)
+			if wanted[item.ID] {
+				picked = append(picked, item)
+			}
 		}
-
-		if invoice, err = Issue(ctx, draft); err != nil {
-			return err
+		if len(picked) != len(wanted) {
+			return nil, ErrWorkTaken
 		}
+		items = picked
+	}
+	if len(items) == 0 {
+		return nil, nil
+	}
 
-		return corebilling.MarkBilled(ctx, ids, invoice.Number)
-	})
+	invoice, err := Issue(ctx, Draft{ClientID: clientID, IssuedOn: issuedOn, DueOn: dueOn, Lines: WorkLines(items)})
 	if err != nil {
 		return nil, err
 	}
 
 	return &invoice, nil
+}
+
+// WorkLines turns unbilled work into invoice lines that bill it.
+func WorkLines(items []models.BillableItem) []Line {
+	lines := make([]Line, 0, len(items))
+	for _, item := range items {
+		id := item.ID
+		lines = append(lines, Line{Description: item.Description, Quantity: item.Quantity, UnitPrice: item.UnitPrice, BillableItemID: &id})
+	}
+
+	return lines
 }
 
 // ErrNotOpen is returned when an invoice that is paid or void is voided.

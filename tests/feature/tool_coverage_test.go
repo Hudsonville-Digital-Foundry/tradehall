@@ -102,7 +102,7 @@ var toolsFor = map[string][]string{
 	"POST /form-requests":                                    {"forms_send"},
 	"POST /form-requests/{request}/reopening":                {"forms_reopen_request"},
 	"POST /invoices":                                         {"invoicing_create_invoice"},
-	"POST /clients/{client}/invoices":                        {"invoicing_create_invoice", "invoicing_import_invoice"},
+	"POST /clients/{client}/invoices":                        {"invoicing_invoice_unbilled", "invoicing_create_invoice", "invoicing_import_invoice"},
 	"POST /invoices/{invoice}/payments":                      {"invoicing_record_payment"},
 	"POST /invoices/{invoice}/void":                          {"invoicing_void_invoice"},
 	"POST /clients/{client}/recurring":                       {"invoicing_create_recurring"},

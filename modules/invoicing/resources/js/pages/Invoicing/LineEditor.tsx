@@ -4,6 +4,8 @@ export interface EditableLine {
     description: string;
     quantity: string;
     unit_price: string;
+    /** The unbilled work the line bills, so issuing the invoice marks it billed. */
+    billable_item_id?: number;
 }
 
 export const blankLine: EditableLine = { description: '', quantity: '1', unit_price: '' };

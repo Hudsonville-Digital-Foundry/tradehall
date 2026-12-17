@@ -4,7 +4,11 @@ Invoicing holds everything a client pays for: quotes they accept, one-off and re
 
 ## Unbilled work
 
-Other modules hand billable work to invoicing instead of writing invoices themselves: logged time, completed project milestones, and domain renewals all land as unbilled items on the client. The client's Invoices tab lists them with an "Invoice" button that bills everything waiting in one invoice. The dashboard's "Unbilled work" total links to a new invoice for staff who can write one.
+Other modules hand billable work to invoicing instead of writing invoices themselves: logged time, completed project milestones, domain renewals, and approved revenue shares all land as unbilled items on the client. The client's Invoices tab lists them with an "Invoice" button that bills everything waiting in one invoice.
+
+**Invoices > Unbilled work** (`/invoices/unbilled`) lists what's waiting for every client, largest total first, with what each item is, which module recorded it, and when. The dashboard's "Unbilled work" total links there. **Invoice** on a client opens a new invoice already filled in with that client's work, so you can change prices, add lines, or remove work to bill later before issuing it. Work you remove stays unbilled, and work on an invoice is marked billed so no other invoice picks it up.
+
+Claude and agents use `invoicing_list_unbilled` to see the same list and `invoicing_invoice_unbilled` to invoice a client's work, all of it or chosen items. Issuing emails the client, so the tool asks for confirmation first.
 
 ## Invoices
 
