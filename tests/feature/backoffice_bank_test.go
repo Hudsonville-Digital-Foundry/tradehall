@@ -123,11 +123,18 @@ func TestOwnersLinkABankAndSortItsCharges(t *testing.T) {
 	}
 	tests.Page(c.ActingAs(owner).Get("/backoffice/bank"), "Backoffice/Bank").AssertOK().AssertSee("MEIJER #123").AssertSee(`"review":1`)
 	c.ActingAs(owner).Get("/backoffice").AssertOK().AssertSee(`"cash":"2540.12"`).AssertSee(`"waiting":1`)
+	backOffice := navEntry(t, c.ActingAs(owner).Get("/backoffice"), "Back office")
+	if backOffice.Badge != 1 || len(backOffice.TabBadges) != 1 || backOffice.TabBadges["/backoffice/bank?show=review"] != 1 {
+		t.Fatalf("the sidebar and the Bank tab count %+v, want 1 on To review", backOffice)
+	}
 
 	// Always personal: the charge and the next one like it.
 	c.ActingAs(owner).From("/backoffice/bank").PostJSON("/backoffice/bank/reviews", map[string]any{
 		"ids": []int64{meijer.ID}, "review": "personal", "remember_as": backoffice.MerchantOf(meijer.Description),
 	}).AssertRedirect("/backoffice/bank")
+	if entry := navEntry(t, c.ActingAs(owner).Get("/backoffice/bank"), "Back office"); entry.Badge != 0 || len(entry.TabBadges) != 0 {
+		t.Fatalf("nothing waits, yet the sidebar counts %+v", entry)
+	}
 	bank.refresh = "fctxnref_2"
 	bank.transactions = []map[string]any{bankTransaction("fctxn_meijer2", -2210, "MEIJER #456 GRANDVILLE MI", now)}
 	if err := backoffice.SyncAllBanks(c.Context()); err != nil {

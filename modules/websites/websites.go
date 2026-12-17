@@ -67,6 +67,11 @@ func (*Websites) Register(app *laravel.Registrar) error {
 	app.Views("websites", files)
 	app.Listeners(
 		laravel.Listen(publishAdded),
+		laravel.Listen(liveDown),
+		laravel.Listen(liveUp),
+		laravel.Listen(liveWebsiteUpdated),
+		laravel.Listen(liveChangeCreated),
+		laravel.Listen(liveChangeUpdated),
 		laravel.Listen(publishDown),
 		laravel.Listen(publishUp),
 		laravel.Listen(publishCertificateExpiring),
@@ -171,8 +176,8 @@ func (*Websites) PortalPermissions() []core.Permission {
 
 func (*Websites) Navigation() []core.NavItem {
 	return []core.NavItem{
-		{Label: "Websites", Href: "/websites", Group: core.NavServices, Icon: "monitor", Order: 45, Permission: ViewPermission, Check: downBadge},
-		{Label: "Website changes", Href: "/website-changes", Group: core.NavServices, Icon: "file-pen", Order: 45, Permission: ViewPermission, Check: changesBadge},
+		{Label: "Websites", Href: "/websites", Group: core.NavServices, Icon: "monitor", Order: 45, Permission: ViewPermission, Tabs: downBadge},
+		{Label: "Website changes", Href: "/website-changes", Group: core.NavServices, Icon: "file-pen", Order: 45, Permission: ViewPermission, Tabs: changesBadge},
 	}
 }
 
@@ -257,15 +262,15 @@ func (*Websites) PortalTour() []core.TourStep {
 	}}
 }
 
-// downBadge counts the websites the person can see that are down.
-func downBadge(ctx context.Context, user *models.User) (bool, int, error) {
+// downBadge counts the websites the person can see that are down, on the list's Down tab.
+func downBadge(ctx context.Context, user *models.User) (map[string]int, error) {
 	visible, err := visibleWebsites(ctx, user, ViewPermission)
 	if err != nil {
-		return true, 0, err
+		return nil, err
 	}
 	down, err := model.Query[Website]().Scope(visible).WhereEq("status", string(Down)).Count(ctx)
 
-	return true, int(down), err
+	return map[string]int{"/websites?status=" + string(Down): int(down)}, err
 }
 
 // portalHasWebsites shows the portal entry only to contacts whose client has a website to show.
@@ -280,15 +285,15 @@ func portalHasWebsites(ctx context.Context, user *models.User) (bool, int, error
 }
 
 // changesBadge counts the change requests the person can see that wait on staff: new ones and
-// approved ones ready to go live.
-func changesBadge(ctx context.Context, user *models.User) (bool, int, error) {
+// approved ones ready to go live. Both sit on the list's Open tab.
+func changesBadge(ctx context.Context, user *models.User) (map[string]int, error) {
 	visible, err := visibleChanges(ctx, user, ViewPermission)
 	if err != nil {
-		return true, 0, err
+		return nil, err
 	}
 	waiting, err := model.Query[ChangeRequest]().Scope(visible).WhereIn("status", []any{string(Requested), string(Approved)}).Count(ctx)
 
-	return true, int(waiting), err
+	return map[string]int{"/website-changes?status=open": int(waiting)}, err
 }
 
 // portalMayAskForChanges shows the portal entry to contacts with a website to ask about or a

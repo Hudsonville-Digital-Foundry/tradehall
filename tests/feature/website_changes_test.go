@@ -78,6 +78,10 @@ func TestClientsAskForWebsiteChangesInThePortal(t *testing.T) {
 	tests.Page(c.ActingAs(contact).Get(portalChangeURL(change, "")), "Websites/Changes/PortalShow").
 		AssertProp("change.title", "Holiday hours banner").AssertProp("change.client_may_cancel", true)
 	tests.Page(c.ActingAs(owner).Get("/website-changes"), "Websites/Changes/Index").AssertProp("changes.0.id", float64(change.ID))
+	if entry := navEntry(t, c.ActingAs(owner).Get("/website-changes"), "Website changes"); entry.Badge != 1 ||
+		entry.TabBadges["/website-changes?status=open"] != 1 {
+		t.Errorf("the sidebar and the Open tab count %+v, want 1", entry)
+	}
 	tests.Page(c.ActingAs(owner).Get(changeURL(change, "")), "Websites/Changes/Show")
 
 	other := tests.Client(c)

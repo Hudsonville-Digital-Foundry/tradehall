@@ -88,17 +88,18 @@ func (*Leads) Permissions() []core.Permission {
 
 func (*Leads) Navigation() []core.NavItem {
 	return []core.NavItem{
-		{Label: "Leads", Href: "/leads", Group: core.NavSales, Icon: "target", Order: 5, Permission: viewLeads, Check: followUpsDue},
+		{Label: "Leads", Href: "/leads", Group: core.NavSales, Icon: "target", Order: 5, Permission: viewLeads, Tabs: followUpsDue},
 		{Label: "Referral partners", Href: "/referral-partners", Group: core.NavSales, Icon: "handshake", Order: 6, Permission: viewLeads},
 	}
 }
 
-// followUpsDue badges the Leads entry with the open leads due a follow-up today or earlier.
-func followUpsDue(ctx context.Context, _ *models.User) (bool, int, error) {
+// followUpsDue badges the Leads entry with the open leads due a follow-up today or earlier, which
+// the list shows on its Open tab with the Follow up filter set to due.
+func followUpsDue(ctx context.Context, _ *models.User) (map[string]int, error) {
 	due, err := model.Query[Lead]().WhereIn("stage", openStageValues()).WhereNotNull("follow_up_on").
 		Where("follow_up_on", "<=", date.Today(ctx)).Count(ctx)
 
-	return true, int(due), err
+	return map[string]int{"/leads?stage=open&follow_up=due": int(due)}, err
 }
 
 func (*Leads) QuickActions() []core.QuickAction {

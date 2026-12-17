@@ -1,13 +1,18 @@
 import { Link } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { useLivePulse } from '@/lib/live-highlight';
+import { useTabBadges } from '@/lib/tab-badges';
 import { cn } from '@/lib/utils';
 
 export type PageTab = {
     label: string;
     href: string;
     title?: string;
-    /** A count beside the label, such as open tickets. */
+    /**
+     * A count beside the label, such as open tickets. Left out, the tab shows its part of the
+     * sidebar badge, if the sidebar entry counts anything behind this tab's link.
+     */
     badge?: number;
     /** Something there needs acting on: the badge turns to the primary color, or a dot shows. */
     attention?: boolean;
@@ -32,6 +37,7 @@ export function PageTabs({
     after?: ReactNode;
 }) {
     const nav = useRef<HTMLElement>(null);
+    tabs = useSidebarCounts(tabs);
     const [more, setMore] = useState({ start: false, end: false });
 
     useEffect(() => {
@@ -101,6 +107,8 @@ export function SubTabs({
     label: string;
     after?: ReactNode;
 }) {
+    tabs = useSidebarCounts(tabs);
+
     return (
         <nav aria-label={label} className="-mt-3 mb-6 flex flex-wrap gap-1">
             {tabs.map((tab) => (
@@ -124,18 +132,54 @@ export function SubTabs({
     );
 }
 
+/** Fills in each tab's share of the sidebar badge, for tabs that don't count for themselves. */
+function useSidebarCounts(tabs: PageTab[]): PageTab[] {
+    const countFor = useTabBadges();
+
+    return tabs.map((tab) => {
+        if (tab.badge !== undefined) return tab;
+        const count = countFor(tab.href);
+
+        return count > 0 ? { ...tab, badge: count, attention: true } : tab;
+    });
+}
+
+/**
+ * A count in the sidebar's style: the primary color when it needs acting on, and a pop when a
+ * live update raises it.
+ */
+export function CountBadge({
+    count,
+    attention = true,
+    className,
+    label,
+}: {
+    count: number;
+    attention?: boolean;
+    className?: string;
+    /** Read out after the number, such as "to review". */
+    label?: string;
+}) {
+    const pulse = useLivePulse(count);
+
+    return (
+        <span
+            key={pulse}
+            className={cn(
+                'ml-1.5 inline-block min-w-5 animate-pop-in rounded-full px-1.5 text-center text-xs leading-5 tabular-nums',
+                attention ? 'bg-primary font-medium text-primary-foreground' : 'bg-muted text-muted-foreground',
+                className,
+            )}
+        >
+            {count}
+            {label && <span className="sr-only"> {label}</span>}
+        </span>
+    );
+}
+
 function TabBadge({ tab }: { tab: PageTab }) {
     if (tab.badge) {
-        return (
-            <span
-                className={cn(
-                    'ml-1.5 rounded-full px-1.5 text-xs tabular-nums',
-                    tab.attention ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
-                )}
-            >
-                {tab.badge}
-            </span>
-        );
+        return <CountBadge count={tab.badge} attention={tab.attention} />;
     }
     if (tab.attention) {
         return (

@@ -1,11 +1,12 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, ListFilter, Search, X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { type CustomFieldList, CustomValueView } from '@/components/CustomFields';
-import { Button, Input, Select, TableHead, TableHeader, TableRoot } from '@/components/ui';
+import { Button, CountBadge, Input, Select, TableHead, TableHeader, TableRoot } from '@/components/ui';
 import { ActionsMenu, type MenuItem } from '@/components/ui/menu';
 import { useLiveHighlight } from '@/lib/live-highlight';
+import { useTabBadges } from '@/lib/tab-badges';
 import { cn } from '@/lib/utils';
 import type { ListFilter as Filter, ListState } from '@/types';
 
@@ -449,6 +450,10 @@ function StackedRow<T>({
 }
 
 function Tabs({ filter, value, onChange }: { filter: Filter; value: string; onChange: (value: string) => void }) {
+    // The tab holding what the sidebar badge counts shows that part of it, beside its own total.
+    const path = usePage().url.split('?')[0];
+    const countFor = useTabBadges();
+
     return (
         <div
             role="tablist"
@@ -471,10 +476,15 @@ function Tabs({ filter, value, onChange }: { filter: Filter; value: string; onCh
                     {option.count !== undefined && (
                         <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{option.count}</span>
                     )}
+                    <SidebarCount count={countFor(path, { [filter.key]: option.value })} />
                 </button>
             ))}
         </div>
     );
+}
+
+function SidebarCount({ count }: { count: number }) {
+    return count > 0 ? <CountBadge count={count} label="need a look" /> : null;
 }
 
 function FilterSelect({

@@ -1,9 +1,10 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { Badge, Button, Cell, Checkbox, Input, PageHeader, Panel, Select, Table } from '@/components/ui';
+import { Badge, Button, Cell, Checkbox, CountBadge, Input, PageHeader, Panel, Select, Table } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
+import { useTabBadges } from '@/lib/tab-badges';
 
 import { BackofficeTabs, type BankAccountRow, type StripeSnapshot } from './shared';
 import IntegrationsLink from '@/components/IntegrationsLink';
@@ -119,6 +120,8 @@ export default function Bank({
     const [pattern, setPattern] = useState('');
     const [search, setSearch] = useState(filter.search);
     const active = accounts.filter((account) => account.status === 'active');
+    // The sidebar's Back office badge, live: it counts the To review tab.
+    const sidebarCount = useTabBadges();
 
     const go = (changes: Partial<Filter>) => {
         const next = { ...filter, ...changes };
@@ -258,8 +261,20 @@ export default function Bank({
                                     }`}
                                 >
                                     {tab.label}
-                                    {counts[tab.key] !== undefined && (
-                                        <span className="ml-1.5 tabular-nums opacity-75">{counts[tab.key]}</span>
+                                    {sidebarCount('/backoffice/bank', { show: tab.key }) > 0 ? (
+                                        <CountBadge
+                                            count={sidebarCount('/backoffice/bank', { show: tab.key })}
+                                            label="to review"
+                                            className={
+                                                filter.show === tab.key
+                                                    ? 'bg-primary-foreground text-primary'
+                                                    : undefined
+                                            }
+                                        />
+                                    ) : (
+                                        counts[tab.key] !== undefined && (
+                                            <span className="ml-1.5 tabular-nums opacity-75">{counts[tab.key]}</span>
+                                        )
                                     )}
                                 </button>
                             ))}

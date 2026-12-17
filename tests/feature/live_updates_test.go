@@ -223,8 +223,14 @@ func TestTheSidebarFollowsBadgesThatChangeOnTheirOwn(t *testing.T) {
 
 	c.ActingAs(owner).Get("/").AssertOK().
 		AssertSee(liveListener("support.texts", "TextsChanged")).
-		AssertSee(liveListener(fmt.Sprintf("chat.users.%d", owner.ID), "ThreadChanged"))
-	c.ActingAs(contact).Get("/portal").AssertOK().AssertDontSee(`"name":"support.texts"`)
+		AssertSee(liveListener(fmt.Sprintf("chat.users.%d", owner.ID), "ThreadChanged")).
+		AssertSee(liveListener("backoffice.bank", "BankChanged")).
+		AssertSee(liveListener("websites", "WebsitesChanged"))
+	c.ActingAs(contact).Get("/portal").AssertOK().AssertDontSee(`"name":"support.texts"`).
+		AssertDontSee(`"name":"backoffice.bank"`).AssertDontSee(`"name":"websites"`)
+	if got := mayFollow(t, c, contact, "private-backoffice.bank", "private-websites"); len(got) != 0 {
+		t.Errorf("a contact may follow %v", got)
+	}
 }
 
 func TestOldBroadcastsArePruned(t *testing.T) {

@@ -126,6 +126,10 @@ func TestNotesSetTheNextFollowUp(t *testing.T) {
 		!strings.Contains(dashboard.Body, "Lakeshore Insurance Group") {
 		t.Fatal("the dashboard didn't list the lead due a follow-up")
 	}
+	if entry := navEntry(t, c.ActingAs(tests.Owner(c)).Get("/leads"), "Leads"); entry.Badge != 1 ||
+		entry.TabBadges["/leads?stage=open&follow_up=due"] != 1 {
+		t.Errorf("the sidebar and the Open tab count %+v, want 1 follow-up due", entry)
+	}
 
 	c.ActingAs(tests.Owner(c)).PostJSON(path+"/notes", map[string]any{"body": "Left a voicemail.", "follow_up_on": nil, "set_follow_up": true}).
 		AssertRedirect(path)

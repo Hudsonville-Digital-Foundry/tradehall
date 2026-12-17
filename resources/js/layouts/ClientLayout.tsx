@@ -122,7 +122,8 @@ export function groupTabs<T extends ClientTab>(tabs: T[]): (PageTab & { tabs: T[
                   label: entry.group ?? entry.label,
                   href: entry.tabs[0].href,
                   title: entry.tabs.map((tab) => tab.label).join(', '),
-                  badge: undefined,
+                  // The heading counts what its tabs do, so a count under a closed group still shows.
+                  badge: entry.tabs.reduce((sum, tab) => sum + (tab.badge ?? 0), 0) || undefined,
                   attention: entry.tabs.some((tab) => tab.attention),
               }
             : entry,

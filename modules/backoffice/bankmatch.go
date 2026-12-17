@@ -219,8 +219,11 @@ func ReviewTransactions(ctx context.Context, decision ReviewDecision) (int, erro
 
 		return err
 	})
+	if err != nil {
+		return changed, err
+	}
 
-	return changed, err
+	return changed, bankChanged(ctx)
 }
 
 // RemoveBankRule deletes a rule. Transactions it already decided keep their decision.
