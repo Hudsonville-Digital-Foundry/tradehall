@@ -11,6 +11,11 @@ export interface NavItem {
     href: string;
     /** A count beside the label, such as unread chats. */
     badge?: number;
+    /**
+     * The badge split by the link that holds each part, such as "/backoffice/bank?show=review",
+     * so the tabs on the entry's pages show where the count comes from.
+     */
+    tab_badges?: Record<string, number>;
     /** The sidebar heading, empty for top-level entries and every portal entry. */
     group: string;
     /** A name from resources/js/lib/icons.ts. */

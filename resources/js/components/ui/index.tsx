@@ -15,7 +15,7 @@ export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 export { Dialog } from './dialog';
 export { Kbd, Skeleton } from './skeleton';
 export { Checkbox, Input, Label, Select, Textarea, inputClass } from './input';
-export { PageTabs, SubTabs, type PageTab } from './tabs';
+export { CountBadge, PageTabs, SubTabs, type PageTab } from './tabs';
 export { TableBody, TableCell, TableHead, TableHeader, TableRoot, TableRow } from './table';
 
 export function PageHeader({

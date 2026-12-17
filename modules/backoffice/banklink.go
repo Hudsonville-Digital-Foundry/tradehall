@@ -226,6 +226,9 @@ func SyncBankAccount(ctx context.Context, account BankAccount) error {
 	if _, saveErr := db.Table("backoffice_bank_accounts").WhereEq("id", account.ID).Update(ctx, values); saveErr != nil {
 		return saveErr
 	}
+	if liveErr := bankChanged(ctx); liveErr != nil {
+		return liveErr
+	}
 
 	return err
 }

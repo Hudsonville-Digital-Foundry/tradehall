@@ -98,19 +98,20 @@ func (*Assessments) Permissions() []core.Permission {
 func (*Assessments) Navigation() []core.NavItem {
 	return []core.NavItem{{
 		Label: "Checkups", Href: "/checkups", Group: core.NavSales, Icon: "clipboard-check", Order: 8,
-		Permission: viewAssessments, Check: checkupsUnderway,
+		Permission: viewAssessments, Tabs: checkupsUnderway,
 	}}
 }
 
-// checkupsUnderway badges the nav with checkups started and not yet finished.
-func checkupsUnderway(ctx context.Context, user *models.User) (bool, int, error) {
+// checkupsUnderway badges the nav, and the list's Underway tab, with checkups started and not yet
+// finished.
+func checkupsUnderway(ctx context.Context, user *models.User) (map[string]int, error) {
 	visible, err := visibleAssessments(ctx, user, viewAssessments)
 	if err != nil {
-		return false, 0, err
+		return nil, err
 	}
 	count, err := model.Query[Assessment]().Scope(visible).WhereEq("status", InProgress).Count(ctx)
 
-	return true, int(count), err
+	return map[string]int{"/checkups?status=" + string(InProgress): int(count)}, err
 }
 
 func (*Assessments) PortalNavigation() []core.NavItem {

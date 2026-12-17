@@ -7,10 +7,25 @@ import (
 	"testing"
 
 	"go.laravel.com/model"
+	"go.laravel.com/webtest"
 
+	"tradehall/core"
 	"tradehall/core/models"
 	"tradehall/tests"
 )
+
+// navEntry is the sidebar entry with the label on the page res answered with.
+func navEntry(t *testing.T, res *webtest.Response, label string) core.NavItem {
+	t.Helper()
+	for _, item := range res.AssertOK().Prop[[]core.NavItem]("navigation") {
+		if item.Label == label {
+			return item
+		}
+	}
+	t.Fatalf("the sidebar has no %s", label)
+
+	return core.NavItem{}
+}
 
 func labelsAndGroups(items []map[string]any) ([]any, []any) {
 	labels, groups := []any{}, []any{}

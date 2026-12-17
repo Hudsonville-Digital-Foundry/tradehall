@@ -268,6 +268,19 @@ func (r *Registry) NavigationFor(ctx context.Context, user *models.User) ([]NavI
 			}
 			item.Badge = badge
 		}
+		if item.Tabs != nil {
+			counts, err := item.Tabs(ctx, user)
+			if err != nil {
+				return nil, err
+			}
+			item.Badge, item.TabBadges = 0, map[string]int{}
+			for link, count := range counts {
+				if count > 0 {
+					item.Badge += count
+					item.TabBadges[link] = count
+				}
+			}
+		}
 		shown = append(shown, item)
 	}
 

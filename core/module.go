@@ -186,6 +186,14 @@ type NavItem struct {
 	// Check, when set, runs on each page for a user who holds Permission: it can hide the entry,
 	// such as for a feature the owner turned off, and returns its badge. Keep it quick.
 	Check func(ctx context.Context, user *models.User) (show bool, badge int, err error) `json:"-"`
+	// Tabs, when set, counts what's worth a look by where it sits on the entry's pages, keyed by
+	// link, such as {"/backoffice/bank?show=review": 3}. The badge is their sum, and the tabs that
+	// lead to each link show its count, so the two never drift apart. A key's query names the list
+	// tab (or filter) holding the records; a page tab with no query matches every key on its path.
+	// It runs after Check, which can still hide the entry, and replaces Check's badge.
+	Tabs func(ctx context.Context, user *models.User) (map[string]int, error) `json:"-"`
+	// TabBadges is what Tabs counted, for the pages' tabs. Keys with nothing to count are left out.
+	TabBadges map[string]int `json:"tab_badges,omitempty"`
 }
 
 // NavGroup is a heading in the staff sidebar. Use one of core's, or name a new one, which shows

@@ -99,9 +99,9 @@ func (*Backoffice) Permissions() []core.Permission {
 func (*Backoffice) Navigation() []core.NavItem {
 	return []core.NavItem{{
 		Label: "Back office", Href: "/backoffice", Group: core.NavAdmin, Icon: "wallet", Order: 5, Permission: ViewPermission,
-		Check: func(ctx context.Context, _ *models.User) (bool, int, error) {
+		Tabs: func(ctx context.Context, _ *models.User) (map[string]int, error) {
 			waiting, err := waitingCount(ctx)
-			return true, waiting, err
+			return map[string]int{"/backoffice/bank?show=review": waiting}, err
 		},
 	}}
 }
