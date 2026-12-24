@@ -4,11 +4,12 @@ What changed in each release, for the people running Tradehall. Each section ope
 
 ## 0.12.0
 
-Forms can now be public. Link one from your website, and each person who fills it in becomes a lead. Unbilled work gets its own page, and domain renewals can cap their markup.
+Forms can now be public. Link one from your website, and each person who fills it in becomes a lead. If you publish software, security reports can now come in by email and stay private. Unbilled work also gets its own page, and you can cap the markup on domain renewals.
 
 ### New
 
 - **Public forms.** Give a form a public address under Forms and anyone can fill it in without signing in, at `/inquire/` followed by the name you pick. Each one is saved as a lead with the answers, or as a note on the open lead with the same email, and Tradehall emails the address you choose. A hidden field and a limit of five an hour from one address keep spam down. `forms_create` and `forms_update` let Claude build and change forms. Forms you already have stay private. See [Intake forms](intake-forms.md).
+- **Security reports.** Email sent to an address such as `security@example.com` can now land in Tradehall as a private report, apart from client tickets. You can give each one a product and severity, keep notes, and follow it through to fixed. Only owners see reports until you give another role access, and notifications mention just the report's number. Nothing comes in until you connect the address through Cloudflare, and the guide walks you through it. Tradehall doesn't reply to the reporter or scan files for viruses. `security_list`, `security_get`, `security_update`, and `security_add_note` let Claude help, and an agent only gets them if you tick them. See [Security reports](security-reports.md).
 - **Unbilled work.** Invoices > Unbilled work lists each client's waiting work, largest total first, and the dashboard number now opens it. Invoicing a client from there starts with a filled-in invoice you can edit, and work can't be billed twice. `invoicing_list_unbilled` and `invoicing_invoice_unbilled` do the same for Claude.
 - **Cap on domain markup.** Settings > Domains has a "Most markup a year" amount, so a percentage markup doesn't overcharge for an expensive domain. Blank means no cap. `domains_set_billing` sets how one domain is billed. See [Domains](domains.md).
 - **Counts on tabs.** When a sidebar entry shows a count, the tab that holds those records shows it too. Back office, Websites, and Website changes counts now update while the page is open.
@@ -16,6 +17,7 @@ Forms can now be public. Link one from your website, and each person who fills i
 ### Fixed
 
 - **Booking limit.** The public booking page was meant to take at most five bookings an hour from one address, but never counted them. Now it does.
+- **Field icons.** Icons inside form fields are spaced evenly.
 
 ### Changed
 
