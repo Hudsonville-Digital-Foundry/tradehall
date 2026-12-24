@@ -181,11 +181,7 @@ func portalSave(r *web.Request, final bool) *web.Response {
 		return web.Fail(err)
 	}
 	if len(problems) > 0 {
-		var invalid validation.Errors
-		for key, problem := range problems {
-			invalid.Add(key, problem)
-		}
-		return web.Fail(&web.InputError{Fields: invalid})
+		return invalid(problems)
 	}
 
 	if final {

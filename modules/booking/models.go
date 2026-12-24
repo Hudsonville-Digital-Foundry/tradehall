@@ -438,19 +438,16 @@ func (a Appointment) IsOpen(now time.Time) bool {
 
 func leadFor(ctx context.Context, request Request) (leads.Lead, error) {
 	email := strings.ToLower(request.Email)
-	existing, err := model.Query[leads.Lead]().WhereEq("email", email).OrderByDesc("id").Get(ctx)
+	open, err := leads.OpenByEmail(ctx, email)
 	if err != nil {
 		return leads.Lead{}, err
 	}
-	for _, lead := range existing {
-		if lead.Stage.IsOpen() {
-			if lead.Stage == leads.NewLead {
-				if err := leads.Move(ctx, &lead, leads.CheckupBooked, "", nil); err != nil {
-					return lead, err
-				}
-			}
-			return lead, nil
+	if open != nil {
+		if open.Stage == leads.NewLead {
+			err = leads.Move(ctx, open, leads.CheckupBooked, "", nil)
 		}
+
+		return *open, err
 	}
 
 	company := request.Name

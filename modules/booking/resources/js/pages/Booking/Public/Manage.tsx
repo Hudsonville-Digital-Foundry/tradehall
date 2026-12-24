@@ -2,8 +2,9 @@ import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui';
+import PublicPage from '@/components/PublicPage';
 
-import { type Appointment, type Day, duration, formatWhen, PublicPage, type Service, SlotPicker } from '../shared';
+import { type Appointment, type Day, duration, formatWhen, type Service, SlotPicker } from '../shared';
 
 interface Props {
     appointment: Appointment;

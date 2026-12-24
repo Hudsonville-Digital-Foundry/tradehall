@@ -5,6 +5,8 @@
 // fill custom fields or the record's own fields. Modules offer their records through FormTargets
 // (see Target), so forms never writes another module's tables: the module's own Apply and Create
 // functions do.
+//
+// A form with a public address takes answers from anyone, and files them as a lead.
 package forms
 
 import (
@@ -17,6 +19,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/schema"
 	"go.laravel.com/web"
@@ -59,6 +62,7 @@ func (*Forms) Register(app *laravel.Registrar) error {
 	app.Views("forms", files)
 
 	app.Migrations(db.Migration{Name: "2026_12_07_200000_create_forms_tables", Run: createFormsTables})
+	app.Migrations(db.Migration{Name: "2026_12_24_180000_add_public_forms", Run: addPublicForms})
 	app.Listeners(
 		laravel.Listen(emailSent),
 		laravel.Listen(recordSent),
@@ -67,9 +71,15 @@ func (*Forms) Register(app *laravel.Registrar) error {
 		laravel.Listen(recordSubmitted),
 		laravel.Listen(publishSubmitted),
 		laravel.Listen(signalSubmitted),
+		laravel.Listen(emailInquiry),
+		laravel.Listen(publishInquiry),
+		laravel.Listen(signalInquiry),
 	)
 
 	app.Web(func(route *routing.Router, _ *config.Config) {
+		route.Get("/inquire/{slug}", inquiryShow)
+		route.Post("/inquire/{slug}", inquiryStore).Middleware(middleware.ThrottlePerMinute(10))
+
 		route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 			route.Get("/forms", index)
 			route.Get("/forms/create", create)
@@ -103,7 +113,7 @@ func (*Forms) Manifest() core.Manifest {
 		ID:          "forms",
 		Name:        "Forms",
 		Version:     "0.1.0",
-		Description: "Intake forms clients fill in from the portal, with answers that fill fields or start projects.",
+		Description: "Intake forms clients fill in from the portal, with answers that fill fields or start projects, and public forms that become leads.",
 	}
 }
 

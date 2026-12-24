@@ -1,12 +1,6 @@
-import { Head, usePage } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
-import BrandLogo from '@/components/BrandLogo';
-import AppearanceToggle from '@/components/AppearanceToggle';
-import Toaster from '@/components/Toaster';
-import { Card } from '@/components/ui';
 import { cn } from '@/lib/utils';
-import type { SharedProps } from '@/types';
 
 export interface Service {
     id: number;
@@ -70,30 +64,6 @@ export function duration(minutes: number): string {
     const hours = minutes / 60;
 
     return Number.isInteger(hours) ? `${hours} hour${hours === 1 ? '' : 's'}` : `${minutes} minutes`;
-}
-
-/** The centred page that people booking a time see, with the business's logo. */
-export function PublicPage({ title, children }: { title: string; children: ReactNode }) {
-    const { brand } = usePage<SharedProps>().props;
-
-    return (
-        <div className="flex min-h-screen flex-col items-center bg-muted px-4 py-10">
-            <Head title={title} />
-            <Card className="w-full max-w-2xl p-6 sm:p-8">
-                {brand?.logo_url || brand?.logo_dark_url ? (
-                    <BrandLogo brand={brand} className="mb-6 max-h-12 max-w-48" />
-                ) : (
-                    brand?.name && <p className="mb-6 text-sm font-medium text-muted-foreground">{brand.name}</p>
-                )}
-                {children}
-            </Card>
-            <div className="mt-6 flex items-center gap-4 text-xs text-muted-foreground">
-                {brand?.powered_by && <p>Powered by Tradehall</p>}
-                <AppearanceToggle />
-            </div>
-            <Toaster />
-        </div>
-    );
 }
 
 /** Open days as a row of buttons, then the chosen day's times. */

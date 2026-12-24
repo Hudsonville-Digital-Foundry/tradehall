@@ -4,7 +4,7 @@ The leads module tracks every business that might become a client, from the firs
 
 ## Leads
 
-Add a lead from Leads > New lead, the command palette (`N` then `L`; `G` then `L` opens Leads), or a referral partner's page. A lead holds the business, a contact, how they found you, who referred them, a follow-up date, and what they need, in their words where you can get them.
+A [public form](intake-forms.md#public-forms) or a [booking](booking.md) adds one on its own. Add a lead from Leads > New lead, the command palette (`N` then `L`; `G` then `L` opens Leads), or a referral partner's page. A lead holds the business, a contact, how they found you, who referred them, a follow-up date, and what they need, in their words where you can get them.
 
 Each lead sits at one stage:
 

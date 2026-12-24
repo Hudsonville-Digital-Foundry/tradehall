@@ -29,7 +29,7 @@ Every moment agents can act on (a signal) can notify, plus a few that only notif
 - A client opens a ticket, or replies to one
 - A client posts on a project, asks for a website change, or approves or asks for revisions to one
 - An invoice is paid, a quote or proposal is accepted or declined, a contract is signed or declined
-- A client submits a form, or someone books time
+- A client submits a form, someone sends a public form, or someone books time
 - A client website stops answering, or a domain expires
 - An agent asks for approval
 - A security report arrives, without saying what it is about
