@@ -45,7 +45,7 @@ An Email Worker passes each message to Tradehall and forwards a copy to your inb
 4. **Create the Worker.** In Cloudflare, open Workers & Pages and create a Worker named `security-reports`. Replace its code with [worker.js](https://github.com/Hudsonville-Digital-Foundry/tradehall/blob/main/deploy/cloudflare/security-reports/worker.js) and deploy it. With Wrangler, edit `wrangler.toml` in the same folder, then run `npx wrangler deploy`.
 5. **Set its variables** under the Worker's Settings > Variables and Secrets: `TRADEHALL_URL` (your portal's address), `FORWARD_TO` (your inbox), and `TRADEHALL_TOKEN` as a secret.
 6. **Point the address at it.** Under Email Routing > Routing rules, create or edit the rule for `security` and set its action to Send to a Worker.
-7. **Try it.** Email the address from an account other than your inbox. The report shows under Security reports, and a copy reaches your inbox.
+7. **Try it.** Email the address from an account other than your inbox. The report shows under Security in the sidebar, and a copy reaches your inbox.
 
 If Tradehall is down, the copy still reaches your inbox with the header `X-Tradehall-Filed: no`. Forward it to the address later to file it. If neither copy gets through, the sender's mail server is asked to try again.
 

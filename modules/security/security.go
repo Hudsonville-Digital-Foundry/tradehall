@@ -83,7 +83,7 @@ func (*Security) Permissions() []core.Permission {
 
 func (*Security) Navigation() []core.NavItem {
 	return []core.NavItem{{
-		Label: "Security reports", Href: "/security/reports", Group: core.NavWork, Icon: "shield-alert", Order: 28,
+		Label: "Security", Href: "/security/reports", Group: core.NavWork, Icon: "shield-alert", Order: 28,
 		Permission: viewReports, Check: inUse, Tabs: newReports,
 	}}
 }
