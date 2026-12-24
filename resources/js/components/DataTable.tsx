@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, ListFilt
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { type CustomFieldList, CustomValueView } from '@/components/CustomFields';
-import { Button, CountBadge, Input, Select, TableHead, TableHeader, TableRoot } from '@/components/ui';
+import { Button, CountBadge, fieldIconClass, Input, Select, TableHead, TableHeader, TableRoot } from '@/components/ui';
 import { ActionsMenu, type MenuItem } from '@/components/ui/menu';
 import { useLiveHighlight } from '@/lib/live-highlight';
 import { useTabBadges } from '@/lib/tab-badges';
@@ -555,10 +555,7 @@ function SearchBox({
                 onSearch(text.trim());
             }}
         >
-            <Search
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-            />
+            <Search className={fieldIconClass.left} aria-hidden />
             <Input
                 type="search"
                 aria-label={placeholder}

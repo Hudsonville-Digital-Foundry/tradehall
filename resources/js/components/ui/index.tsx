@@ -14,7 +14,7 @@ export { Button, ButtonLink, buttonVariants } from './button';
 export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './card';
 export { Dialog } from './dialog';
 export { Kbd, Skeleton } from './skeleton';
-export { Checkbox, Input, Label, Select, Textarea, inputClass } from './input';
+export { Checkbox, Input, Label, Select, Textarea, fieldIconClass, inputClass } from './input';
 export { CountBadge, PageTabs, SubTabs, type PageTab } from './tabs';
 export { TableBody, TableCell, TableHead, TableHeader, TableRoot, TableRow } from './table';
 
