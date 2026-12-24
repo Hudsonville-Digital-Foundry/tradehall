@@ -3,22 +3,73 @@ package forms
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
+	"strings"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/urls"
 
 	"tradehall/core/models"
 	"tradehall/core/tools"
 )
 
 func allTools() []tools.Tool {
+	formFields := map[string]any{
+		"name":        map[string]any{"type": "string"},
+		"description": map[string]any{"type": "string", "description": "The introduction above the questions, in Markdown"},
+		"questions": map[string]any{
+			"type": "array",
+			"items": map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"key":     map[string]any{"type": "string", "description": "Leave out for a new question. Keep an existing question's key"},
+					"label":   map[string]any{"type": "string"},
+					"type":    map[string]any{"type": "string", "enum": Types},
+					"options": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "A select's choices, or a table's columns"},
+					"rows": map[string]any{"type": "array", "description": "A table's starting rows",
+						"items": map[string]any{"type": "array", "items": map[string]any{"type": "string"}}},
+					"help":     map[string]any{"type": "string", "description": "A hint, or a section's text, in Markdown"},
+					"required": map[string]any{"type": "boolean"},
+					"maps_to": map[string]any{"type": "string", "description": "The field the answer fills in: lead.company, lead.contact_name, " +
+						"lead.email, or lead.phone on a public form; client.custom.<key>, record.<field>, or record.custom.<key> on one sent to a client"},
+				},
+				"required": []string{"label", "type"},
+			},
+		},
+		"clients_can_start": map[string]any{"type": "boolean", "description": "List it in the portal for clients to start themselves"},
+		"creates":           map[string]any{"type": "string", "description": "The record a client's submission makes, such as project"},
+		"public_slug": map[string]any{"type": "string", "description": "Puts the form on a public page at /inquire/<public_slug>, where anyone can " +
+			"send it and each one becomes a lead. It needs a required email question mapped to lead.email, a required text question mapped to " +
+			"lead.company or lead.contact_name, and no file questions. Empty takes the page down"},
+		"notify_email": map[string]any{"type": "string", "description": "Gets an email for each public form sent"},
+	}
+	updateFields := maps.Clone(formFields)
+	updateFields["form_id"] = map[string]any{"type": "integer"}
+
 	return []tools.Tool{
 		{
 			Name: "forms_list", Module: "forms", Title: "List intake forms",
-			Description: "List the intake forms staff built, with their questions. Send one with forms_send.",
+			Description: "List the intake forms staff built, with their questions. Send one with forms_send. One with a public_slug is also a public page at /inquire/<public_slug>.",
 			Schema:      map[string]any{"type": "object", "properties": map[string]any{}},
 			Permission:  viewRequests, Effect: tools.Read, Run: listFormsTool,
+		},
+		{
+			Name: "forms_create", Module: "forms", Title: "Build a form",
+			Description: "Build an intake form to send to clients, or a public one that files leads. Setting public_slug puts it on the " +
+				"internet at once, so confirm with the user first.",
+			Schema:     map[string]any{"type": "object", "properties": formFields, "required": []string{"name", "questions"}},
+			Permission: manageForms, Effect: tools.Write, Run: createFormTool,
+		},
+		{
+			Name: "forms_update", Module: "forms", Title: "Change a form",
+			Description: "Change a form. Leave out what shouldn't change. questions replaces the whole list, so read it with forms_list " +
+				"first and send every question back with its key. Forms already sent keep their questions. A public form changes at once, " +
+				"so confirm with the user first.",
+			Schema:     map[string]any{"type": "object", "properties": updateFields, "required": []string{"form_id"}},
+			Permission: manageForms, Effect: tools.Write, Run: updateFormTool,
 		},
 		{
 			Name: "forms_send", Module: "forms", Title: "Send a form to a client",
@@ -85,6 +136,110 @@ func listFormsTool(ctx context.Context, _ tools.Invocation) (any, error) {
 	}
 
 	return map[string]any{"forms": forms}, nil
+}
+
+type formInput struct {
+	FormID          int64       `json:"form_id"`
+	Name            *string     `json:"name"`
+	Description     *string     `json:"description"`
+	Questions       *[]Question `json:"questions"`
+	ClientsCanStart *bool       `json:"clients_can_start"`
+	Creates         *string     `json:"creates"`
+	PublicSlug      *string     `json:"public_slug"`
+	NotifyEmail     *string     `json:"notify_email"`
+}
+
+// applyTo puts what the model sent on a form and checks the result.
+func (input formInput) applyTo(ctx context.Context, form *Form) error {
+	if input.Name != nil {
+		form.Name = strings.TrimSpace(*input.Name)
+	}
+	if input.Description != nil {
+		form.Description = input.Description
+	}
+	if input.Questions != nil {
+		form.Questions.V = *input.Questions
+	}
+	if input.ClientsCanStart != nil {
+		form.ClientsCanStart = *input.ClientsCanStart
+	}
+	if input.Creates != nil {
+		form.Creates = *input.Creates
+	}
+	if input.PublicSlug != nil {
+		form.PublicSlug = input.PublicSlug
+	}
+	if input.NotifyEmail != nil {
+		form.NotifyEmail = input.NotifyEmail
+	}
+	if form.Name == "" || len([]rune(form.Name)) > 255 {
+		return tools.InvalidInput("name is required, up to 255 characters.")
+	}
+	if form.Description != nil && len([]rune(*form.Description)) > 5000 {
+		return tools.InvalidInput("Keep description under 5,000 characters.")
+	}
+
+	problems, err := check(ctx, form)
+	if err != nil {
+		return err
+	}
+	if len(problems) > 0 {
+		wrong := make([]string, 0, len(problems))
+		for _, key := range slices.Sorted(maps.Keys(problems)) {
+			wrong = append(wrong, key+": "+problems[key])
+		}
+
+		return tools.InvalidInput(strings.Join(wrong, " "))
+	}
+
+	return nil
+}
+
+func formResult(ctx context.Context, form Form) map[string]any {
+	result := map[string]any{"form": form}
+	if form.PublicSlug != nil {
+		result["public_url"] = urls.To(ctx, inquiryPath(form))
+	}
+
+	return result
+}
+
+func createFormTool(ctx context.Context, call tools.Invocation) (any, error) {
+	input, err := tools.Input[formInput](call)
+	if err != nil {
+		return nil, err
+	}
+	form := Form{}
+	if err := input.applyTo(ctx, &form); err != nil {
+		return nil, err
+	}
+	if err := model.Create(ctx, &form); err != nil {
+		return nil, err
+	}
+
+	return formResult(ctx, form), nil
+}
+
+func updateFormTool(ctx context.Context, call tools.Invocation) (any, error) {
+	input, err := tools.Input[formInput](call)
+	if err != nil {
+		return nil, err
+	}
+	form, err := model.Query[Form]().WhereEq("id", input.FormID).WhereNull("archived_at").First(ctx)
+	if db.IsNotFound(err) {
+		return nil, tools.NotFound("form")
+	} else if err != nil {
+		return nil, err
+	}
+	changed := form
+	if err := input.applyTo(ctx, &changed); err != nil {
+		return nil, err
+	}
+	if err := model.Update(ctx, &form, changed.values()); err != nil {
+		return nil, err
+	}
+
+	return formResult(ctx, form), nil
 }
 
 type sendInput struct {

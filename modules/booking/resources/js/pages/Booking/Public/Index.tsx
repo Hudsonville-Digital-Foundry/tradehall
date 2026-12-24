@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
+import PublicPage from '@/components/PublicPage';
 
-import { duration, PublicPage, type Service } from '../shared';
+import { duration, type Service } from '../shared';
 
 import Markdown from '@/components/Markdown';
 

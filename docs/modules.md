@@ -280,7 +280,7 @@ Modules talk to each other through events, never through each other's tables. A 
 | Agents | `agents.RunFinished`, `agents.ActionsRequested` (a chat run paused for approval), `agents.ActionDecided` |
 | Proposals | `proposals.ProposalSent`, `proposals.ProposalAccepted` (with the signed contract and the issued invoice), `proposals.ProposalDeclined` |
 | Projects | `projects.CommentPosted` (internal notes included; check `Comment.Internal`) |
-| Forms | `forms.RequestSent`, `forms.FormSubmitted` (with `Created` when the submission made its record) |
+| Forms | `forms.RequestSent`, `forms.FormSubmitted` (with `Created` when the submission made its record), `forms.InquiryReceived` (a public form, with the lead it's on) |
 | Booking | `booking.AppointmentBooked` (with `Moved` set to the old start when it was moved), `booking.AppointmentCancelled` (with `ByStaff`) |
 | Leads | `leads.LeadCreated`, `leads.LeadMoved` (with the stage it left), `leads.LeadConverted` (with the client) |
 | Domains | `domains.DomainFound`, `domains.DomainChanged`, `domains.DomainExpiring`, `domains.DomainExpired`, `domains.DomainRenewed`, `domains.DomainAssigned` |

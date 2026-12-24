@@ -46,13 +46,25 @@ Project fields fill when the form was sent for a project, or when the form creat
 
 Tick **Clients can start this form themselves** to list it under **Forms** in the portal. Set **When it's submitted for no record** to **Create a project** for a new project request. Submitting it creates the project, fills it from the answers, and attaches the form to it.
 
+### Public forms
+
+A form can also take answers from people who aren't clients yet, such as a contact form linked from your website. Give it a **Public address**, such as `start-a-project`, and anyone can fill it in at `/inquire/start-a-project` on your Tradehall address, without signing in. The page shows your logo, the form's introduction, and its questions. The form needs:
+
+- a required **Email** question that fills in **Lead: Email**,
+- a required **Short text** question that fills in **Lead: Business** or **Lead: Contact name**,
+- no file uploads.
+
+Each one becomes a [lead](leads.md) from the website, with every answer in its notes. If an open lead already has that email, the answers go on its history instead. Put an address in **Email each one to** to hear about each one, or turn on **Someone sends a public form** under Settings > Notifications to get it on your phone.
+
+Say on the form how you use what people send, for example in a section at the end with a link to your privacy policy. The page has a hidden field that only bots fill in, and it takes at most five forms an hour from one address. Clear the public address, or archive the form, to take the page down.
+
 ## Sending a form
 
 Send a form from the client's **Forms** tab, or **Send a form** on a project page. Choose the record it's for, an optional due date, and a note. The client's contacts get an email with a link.
 
 Clients can **Save and finish later** as often as they like before they **Send answers**. Their answers are kept as they go, and staff can see them as **Answers so far**. Once a form is submitted it's locked, until staff choose **Reopen for changes**. Answers stay filled in, and files stay unless the client uploads new ones for that question.
 
-When a client submits a form you sent, you get an email. Every submission shows in the client's activity, publishes `forms.form_submitted`, and sends agents the `forms.form_submitted` signal. Sending publishes `forms.request_sent`.
+When a client submits a form you sent, you get an email. Every submission shows in the client's activity, publishes `forms.form_submitted`, and sends agents the `forms.form_submitted` signal. Sending publishes `forms.request_sent`. A public form publishes and signals `forms.inquiry_received`.
 
 Don't use forms for health or other sensitive personal information, such as a medical consent form. Tradehall stores answers like any other client record.
 
@@ -60,10 +72,10 @@ Don't use forms for health or other sensitive personal information, such as a me
 
 | Permission | Allows |
 | --- | --- |
-| `forms.forms.manage` | Building and archiving forms |
+| `forms.forms.manage` | Building and archiving forms, including public ones |
 | `forms.requests.view` | Seeing sent forms and their answers |
 | `forms.requests.send` | Sending forms, reopening them, and deleting them |
 
 ## For agents and MCP clients
 
-`forms_list`, `forms_send`, `forms_list_requests`, and `forms_get_request`. Another module offers its records to forms through `FormTargets`; see [Writing a module](modules.md).
+`forms_list`, `forms_create`, `forms_update`, `forms_send`, `forms_list_requests`, and `forms_get_request`. Another module offers its records to forms through `FormTargets`; see [Writing a module](modules.md).

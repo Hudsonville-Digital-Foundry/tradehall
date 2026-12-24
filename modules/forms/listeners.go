@@ -75,11 +75,25 @@ func (*Forms) Events() []catalog.Kind {
 				"submitted_by": map[string]any{"id": 12, "name": "Todd Becker", "email": "todd@becker.test"},
 			},
 		},
+		{
+			Key:         "forms.inquiry_received",
+			Module:      "forms",
+			Label:       "Public form sent",
+			Description: "Someone sent a public form. It's filed on lead, and answers is what they wrote, as text.",
+			Example: map[string]any{
+				"form":    map[string]any{"id": 5, "name": "Start a project"},
+				"lead":    map[string]any{"id": 12, "company": "Lakeshore Books", "contact_name": "Dana Whitfield", "email": "dana@lakeshore.example", "stage": "new", "source": "website"},
+				"answers": "**Business name**\nLakeshore Books\n\n**What do you need?**\nA new website.",
+			},
+		},
 	}
 }
 
 func (*Forms) Signals() []signals.Kind {
-	return []signals.Kind{{Key: "forms.form_submitted", Label: "A client submits a form", Path: "/form-requests/{request_id}", Permission: viewRequests}}
+	return []signals.Kind{
+		{Key: "forms.form_submitted", Label: "A client submits a form", Path: "/form-requests/{request_id}", Permission: viewRequests},
+		{Key: "forms.inquiry_received", Label: "Someone sends a public form", Path: "/leads/{lead_id}", Permission: "leads.leads.view"},
+	}
 }
 
 func emailSent(ctx context.Context, e RequestSent) error {

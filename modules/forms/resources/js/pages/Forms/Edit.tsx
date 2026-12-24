@@ -20,6 +20,8 @@ interface Props {
     mappings: Mapping[];
     creatable: { kind: string; label: string }[];
     templates: { slug: string; name: string; description: string }[];
+    /** Where public forms live, ending in a slash. */
+    base_url: string;
 }
 
 /** A question as the editor holds it: choices and table rows as lines of text. */
@@ -70,13 +72,15 @@ function toQuestion(draft: Draft): Question {
     };
 }
 
-export default function FormEditor({ form, types, mappings, creatable, templates }: Props) {
+export default function FormEditor({ form, types, mappings, creatable, templates, base_url }: Props) {
     const editing = Boolean(form?.id);
     const editor = useForm({
         name: form?.name ?? '',
         description: form?.description ?? '',
         clients_can_start: form?.clients_can_start ?? false,
         creates: form?.creates ?? '',
+        public_slug: form?.public_slug ?? '',
+        notify_email: form?.notify_email ?? '',
         questions: (form?.questions ?? [{ label: '', type: 'text' as QuestionType }]).map(toDraft),
     });
     const { data, setData, errors, processing } = editor;
@@ -203,6 +207,35 @@ export default function FormEditor({ form, types, mappings, creatable, templates
                                             </option>
                                         ))}
                                     </select>
+                                </Field>
+                            )}
+                            <Field
+                                label="Public address"
+                                error={errors.public_slug}
+                                hint={
+                                    data.public_slug
+                                        ? `Anyone can fill it in at ${base_url}${data.public_slug}, and each one becomes a lead.`
+                                        : 'Such as start-a-project. Anyone can then fill it in without signing in, and each one becomes a lead. Leave it empty to keep the form private.'
+                                }
+                            >
+                                <input
+                                    className={inputClass}
+                                    value={data.public_slug}
+                                    onChange={(e) => setData('public_slug', e.target.value)}
+                                />
+                            </Field>
+                            {data.public_slug && (
+                                <Field
+                                    label="Email each one to"
+                                    error={errors.notify_email}
+                                    hint="Staff can also get a phone notification, under Settings > Notifications."
+                                >
+                                    <input
+                                        type="email"
+                                        className={inputClass}
+                                        value={data.notify_email}
+                                        onChange={(e) => setData('notify_email', e.target.value)}
+                                    />
                                 </Field>
                             )}
                         </div>

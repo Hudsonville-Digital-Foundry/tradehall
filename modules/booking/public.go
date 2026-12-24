@@ -126,7 +126,7 @@ func publicStore(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := rate.Check(r, "booking:"+r.IP(), rate.PerHour(5)); err != nil {
+	if _, err := rate.Attempt(r, "booking:"+r.IP(), rate.PerHour(5)); err != nil {
 		if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
 			return web.Fail(tooMany.On("start", "Too many bookings from here. Please try again later."))
 		}

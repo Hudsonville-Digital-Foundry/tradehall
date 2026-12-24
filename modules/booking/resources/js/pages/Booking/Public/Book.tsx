@@ -1,9 +1,10 @@
 import { useForm } from '@inertiajs/react';
 
 import Markdown from '@/components/Markdown';
+import PublicPage from '@/components/PublicPage';
 import { Button, Field, Input, Textarea } from '@/components/ui';
 
-import { type Day, duration, formatWhen, PublicPage, type Service, SlotPicker } from '../shared';
+import { type Day, duration, formatWhen, type Service, SlotPicker } from '../shared';
 
 interface Props {
     service: Service;

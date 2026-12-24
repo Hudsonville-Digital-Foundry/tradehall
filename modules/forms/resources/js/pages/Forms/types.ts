@@ -33,6 +33,10 @@ export interface IntakeForm {
     questions: Question[];
     clients_can_start: boolean;
     creates: string;
+    /** Set when anyone can fill the form in at /inquire/<public_slug>. */
+    public_slug: string | null;
+    /** Gets an email for each public form sent. */
+    notify_email: string | null;
     archived_at: string | null;
 }
 

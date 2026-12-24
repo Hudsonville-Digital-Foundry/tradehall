@@ -466,6 +466,21 @@ func record(ctx context.Context, lead Lead, by *models.User, kind, body string, 
 	return model.Create(ctx, &Activity{LeadID: lead.ID, UserID: userID(by), Kind: kind, Body: body, FromStage: from, ToStage: to})
 }
 
+// OpenByEmail is the newest open lead with an email, or nil, for filing something the same person
+// sent again.
+func OpenByEmail(ctx context.Context, email string) (*Lead, error) {
+	lead, err := model.Query[Lead]().WhereEq("email", strings.ToLower(email)).WhereIn("stage", openStageValues()).
+		OrderByDesc("id").First(ctx)
+	if db.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &lead, nil
+}
+
 // History is a lead's activity, newest first.
 func History(ctx context.Context, lead Lead) ([]Activity, error) {
 	return model.Query[Activity]().With("user").WhereEq("lead_id", lead.ID).OrderByDesc("id").Get(ctx)

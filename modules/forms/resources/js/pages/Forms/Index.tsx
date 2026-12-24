@@ -124,6 +124,11 @@ export default function FormsIndex({ forms, requests, list, can_manage, can_send
                                     </div>
                                     <div className="mt-1 flex flex-wrap gap-1">
                                         {form.clients_can_start && <Badge variant="info">Clients can start it</Badge>}
+                                        {form.public_slug && (
+                                            <a href={`/inquire/${form.public_slug}`} target="_blank" rel="noopener">
+                                                <Badge variant="success">Public page</Badge>
+                                            </a>
+                                        )}
                                         {form.creates && <Badge variant="secondary">Creates a {form.creates}</Badge>}
                                     </div>
                                 </li>

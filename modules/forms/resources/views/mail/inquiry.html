@@ -1,0 +1,8 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>{{.From}} sent "{{.Form}}"</h1>
+{{range .Answers}}<p><strong>{{.Question}}</strong><br><span style="white-space: pre-line">{{.Answer}}</span></p>
+{{end}}
+{{template "mail::button" (dict "Label" "Open the lead" "URL" .URL)}}
+{{end}}
