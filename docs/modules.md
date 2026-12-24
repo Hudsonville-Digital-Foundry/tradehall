@@ -172,6 +172,8 @@ Anything a client sees should read the business's name, logo, colour, and suppor
 
 The owner styles every page in Settings > Theme, which sets the shadcn/ui theme tokens for light and dark mode. So style pages only with token classes (`bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-primary`, `text-primary`, `text-destructive`, `bg-success/15`, `bg-warning/10`, `bg-info/10`, `bg-sidebar`), never palette classes like `text-stone-500` or `bg-white`, which ignore the theme and break dark mode. `node bin/theme-tokens.mjs <files>` rewrites the old palette classes in a page for you.
 
+Link previews and search engines read the HTML the server sends and never run a page's script, so a React `<Head title>` doesn't reach them. Every page's server HTML already has the business's name as its title and site name. A page people open without signing in, such as a public form, also calls `branding.PageHead(r, title, description)` before it renders, with the same title its `PublicPage` shows and a plain description (`markdown.Plain` turns a Markdown intro into one). A route whose address holds a token gets `.WithHead(head.Head{Robots: "noindex, nofollow"})` so it stays out of search results.
+
 Settings > Custom code (permission `branding.code`) adds the owner's CSS and scripts to the head and end of body of portal and login pages, and markup slots above and below portal pages and under the login form. `TRADEHALL_SAFE_MODE=true` turns all of it off.
 
 ## Payment providers
