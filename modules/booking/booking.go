@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/console"
 	"go.laravel.com/db"
+	"go.laravel.com/head"
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/schedule"
@@ -75,7 +76,7 @@ func (*Booking) Register(app *laravel.Registrar) error {
 		route.Get("/book", publicIndex)
 		route.Get("/book/{service}", publicShow)
 		route.Post("/book/{service}", publicStore).Middleware(middleware.ThrottlePerMinute(10))
-		route.Get("/book/manage/{token}", manageShow)
+		route.Get("/book/manage/{token}", manageShow).WithHead(head.Head{Robots: "noindex, nofollow"})
 		route.Put("/book/manage/{token}", manageUpdate).Middleware(middleware.ThrottlePerMinute(10))
 		route.Delete("/book/manage/{token}", manageDestroy).Middleware(middleware.ThrottlePerMinute(10))
 

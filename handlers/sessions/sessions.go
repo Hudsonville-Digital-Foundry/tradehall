@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"tradehall/core/branding"
 	"tradehall/core/impersonation"
 	"tradehall/core/models"
 	"tradehall/core/sso"
@@ -38,6 +39,14 @@ func Create(r *web.Request) *web.Response {
 	}
 	if needed {
 		return web.RedirectRoute("setup")
+	}
+
+	brand, err := branding.Current(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := branding.PageHead(r, "Log in", "Log in to "+brand.Name+"."); err != nil {
+		return web.Fail(err)
 	}
 
 	return inertia.Render("Auth/Login", inertia.Props{"sso": ssoButton(r)})

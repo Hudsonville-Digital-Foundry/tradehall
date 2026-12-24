@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"tradehall/core/branding"
 	"tradehall/core/markdown"
 
 	"go.laravel.com/date"
@@ -55,6 +56,14 @@ func publicIndex(r *web.Request) *web.Response {
 		services[i].DescriptionHTML = markdown.NoteOf(service.Description)
 	}
 
+	brand, err := branding.Current(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := branding.PageHead(r, "Book a time", "Book a time with "+brand.Name+"."); err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Booking/Public/Index", inertia.Props{"services": services})
 }
 
@@ -83,6 +92,10 @@ func publicShow(r *web.Request) *web.Response {
 	}
 	days, err := Slots(r, options, service, 0)
 	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := branding.PageHead(r, "Book a "+service.Name, markdown.Plain(service.Description)); err != nil {
 		return web.Fail(err)
 	}
 
@@ -177,6 +190,10 @@ func manageShow(r *web.Request) *web.Response {
 		if days, err = Slots(r, options, *appointment.Service, appointment.ID); err != nil {
 			return web.Fail(err)
 		}
+	}
+
+	if err := branding.PageHead(r, appointment.Service.Name, ""); err != nil {
+		return web.Fail(err)
 	}
 
 	return inertia.Render("Booking/Public/Manage", inertia.Props{

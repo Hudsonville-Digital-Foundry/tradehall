@@ -68,6 +68,16 @@ func shareRootBranding(r *web.Request, next web.Next) *web.Response {
 	return next(view.Share(r, "branding", root))
 }
 
+// brandHead names the business in the head of every page the server sends, for link previews and
+// search results, which never run the page's script.
+func brandHead(r *web.Request, next web.Next) *web.Response {
+	if err := branding.DefaultHead(r); err != nil {
+		return web.Fail(err)
+	}
+
+	return next(r)
+}
+
 // customCodeRuns is false in safe mode and on the page that edits the code, so a broken script
 // can always be fixed.
 func customCodeRuns(r *web.Request) bool {

@@ -21,6 +21,7 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
+	"tradehall/core/branding"
 	"tradehall/core/catalog"
 	"tradehall/core/markdown"
 	"tradehall/core/signals"
@@ -244,6 +245,10 @@ func inquiryShow(r *web.Request) *web.Response {
 	form, failed := publicForm(r)
 	if failed != nil {
 		return failed
+	}
+
+	if err := branding.PageHead(r, form.Name, markdown.Plain(form.Description)); err != nil {
+		return web.Fail(err)
 	}
 
 	return inertia.Render("Forms/Public", inertia.Props{

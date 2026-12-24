@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/db/sqlite"
+	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
@@ -49,6 +50,7 @@ func Options() laravel.Options {
 			m.Global.Append(web.MiddlewareFunc(cacheGrants))
 			m.Web.Append(auth.Session[models.User]{})
 			m.Web.Append(web.MiddlewareFunc(shareRootBranding))
+			m.Web.Append(web.MiddlewareFunc(brandHead))
 			m.Web.Append(twofactor.Enforce{})
 
 			m.Web.Append(inertia.Middleware{
@@ -63,6 +65,9 @@ func Options() laravel.Options {
 		},
 		LogHandler: startErrorTracking,
 		Errors:     web.Errors{Report: reportError, Render: renderError},
+		Head: head.Config{
+			Errors: func(int) head.Head { return head.Head{Robots: "noindex, nofollow"} },
+		},
 
 		Views: resources.Views,
 		ViewFuncs: func(ctx context.Context) template.FuncMap {

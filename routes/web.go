@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/head"
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
@@ -79,24 +80,28 @@ import (
 	"tradehall/handlers/webmanifest"
 )
 
+// private keeps pages out of search results that only make sense to one person, such as a link
+// with a token in it.
+var private = head.Head{Robots: "noindex, nofollow"}
+
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
 		route.Post("/login", sessions.Store)
 		route.Get("/login/sso", ssosignins.Create)
 		route.Get("/login/sso/callback", ssosignins.Show)
-		route.Get("/setup", setup.Create).Name("setup")
+		route.Get("/setup", setup.Create).Name("setup").WithHead(private)
 		route.Post("/setup", setup.Store)
 		route.Get("/forgot-password", forgotpasswords.Create).Name("password.request")
 		route.Post("/forgot-password", forgotpasswords.Store)
-		route.Get("/reset-password/{token}", resetpasswords.Create).Name("password.reset").Middleware(middleware.ThrottlePerMinute(30).WithBucket("password-reset-link"))
+		route.Get("/reset-password/{token}", resetpasswords.Create).Name("password.reset").WithHead(private).Middleware(middleware.ThrottlePerMinute(30).WithBucket("password-reset-link"))
 		route.Post("/reset-password", resetpasswords.Store)
-		route.Get("/two-factor-challenge", twofactorchallenges.Create)
+		route.Get("/two-factor-challenge", twofactorchallenges.Create).WithHead(private)
 		route.Post("/two-factor-challenge", twofactorchallenges.Store)
 		route.Post("/two-factor-challenge/code", twofactorcodes.Store)
 	})
 
-	route.Get("/invitations/{token}", invitations.Show)
+	route.Get("/invitations/{token}", invitations.Show).WithHead(private)
 	route.Post("/invitations", invitations.Store)
 	route.Get("/branding/logo", brandinglogos.Show)
 	route.Get("/branding/logo-dark", brandingdarklogos.Show)
