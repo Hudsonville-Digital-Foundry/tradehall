@@ -82,7 +82,7 @@ jobs:
                       database: postgres
                     - from: 0.2.0
                       database: sqlite
-                    - from: 0.10.0
+                    - from: 0.11.0
                       database: postgres
         steps:
             - uses: actions/checkout@v7
