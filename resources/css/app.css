@@ -167,6 +167,74 @@
 }
 
 /*
+ * Native selects draw their own arrow wherever the browser likes, so ours is drawn here instead. The
+ * gap from the arrow to the field's top, bottom and right edges is the same: half of what the field
+ * is taller than the 16px icon. A select without a height class gets the Input height; one with h-8
+ * to h-11 gets the gap for that height. The arrow is drawn with gradients so it takes the theme's
+ * muted text colour. Outside a layer so the arrow's room wins over padding utilities on the select.
+ */
+@layer base {
+    select:not([multiple]):not([size]) {
+        height: 2.5rem;
+
+        @variant sm {
+            height: 2.25rem;
+        }
+    }
+}
+
+select:not([multiple]):not([size]) {
+    --field-icon-gap: 0.75rem;
+    --chevron: var(--muted-foreground);
+    appearance: none;
+    padding-right: calc(var(--field-icon-gap) * 2 + 1rem);
+    background-image:
+        linear-gradient(
+            45deg,
+            transparent calc(50% - 0.75px),
+            var(--chevron) calc(50% - 0.75px) calc(50% + 0.75px),
+            transparent calc(50% + 0.75px)
+        ),
+        linear-gradient(
+            135deg,
+            transparent calc(50% - 0.75px),
+            var(--chevron) calc(50% - 0.75px) calc(50% + 0.75px),
+            transparent calc(50% + 0.75px)
+        );
+    background-repeat: no-repeat;
+    background-size: 4.5px 4.5px;
+    background-position:
+        right calc(var(--field-icon-gap) + 7.75px) center,
+        right calc(var(--field-icon-gap) + 4px) center;
+
+    @variant sm {
+        --field-icon-gap: 0.625rem;
+    }
+
+    &.h-8 {
+        --field-icon-gap: 0.5rem;
+    }
+
+    &.h-9 {
+        --field-icon-gap: 0.625rem;
+    }
+
+    &.h-10 {
+        --field-icon-gap: 0.75rem;
+    }
+
+    &.h-11 {
+        --field-icon-gap: 0.875rem;
+    }
+
+    @variant sm {
+        &.sm\:h-9 {
+            --field-icon-gap: 0.625rem;
+        }
+    }
+}
+
+/*
  * Motion. Short and quiet: things fade and settle into place rather than fly in. Everyone who asks
  * their device for reduced motion gets none of it, and the rule at the end makes sure of that for
  * module pages too.
