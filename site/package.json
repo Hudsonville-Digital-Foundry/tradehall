@@ -17,5 +17,8 @@
     },
     "devDependencies": {
         "playwright-core": "^1.65.2"
+    },
+    "overrides": {
+        "css-select": "^7.0.0"
     }
 }
