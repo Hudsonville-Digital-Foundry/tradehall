@@ -14,6 +14,8 @@ import (
 	"github.com/emersion/go-imap/client"
 	laravel "go.laravel.com"
 	"go.laravel.com/console"
+
+	"tradehall/core/inmail"
 )
 
 // IMAPConfig is a mailbox to poll for support email, for providers with no inbound webhook, such
@@ -99,7 +101,7 @@ func FetchMail(ctx context.Context) (int, error) {
 			return handled, err
 		}
 
-		email, err := ParseEmail(raw)
+		email, err := inmail.Parse(raw)
 		if err != nil {
 			// Nothing will make an unreadable message readable, so it's marked read and left.
 			slog.WarnContext(ctx, "support: skipped an unreadable email", "uid", message.Uid, "error", err)

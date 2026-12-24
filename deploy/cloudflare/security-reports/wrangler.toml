@@ -1,0 +1,13 @@
+# npx wrangler secret put TRADEHALL_TOKEN, then npx wrangler deploy. See docs/security-reports.md.
+name = "security-reports"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+# The Worker only takes email, so it gets no web address.
+workers_dev = false
+
+[vars]
+TRADEHALL_URL = "https://portal.example.com"
+FORWARD_TO = "you@example.com"
+
+[observability]
+enabled = true

@@ -53,7 +53,7 @@ var switchedOff = []struct {
 }
 
 // closedPaths answer nothing in a demo: machine clients and webhooks, which skip the moderator.
-var closedPaths = []string{"/mcp", "/oauth/", "/.well-known/oauth", "/intake/", "/stripe/webhook", "/support/inbound-email"}
+var closedPaths = []string{"/mcp", "/oauth/", "/.well-known/oauth", "/intake/", "/stripe/webhook", "/support/inbound-email", "/security/inbound-email"}
 
 // publicPaths runs on every request: it closes the paths above, keeps search engines out, and
 // answers while a reset runs.

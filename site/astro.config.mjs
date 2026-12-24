@@ -51,6 +51,7 @@ export default defineConfig({
                         'docs/sending-email',
                         'docs/stripe',
                         'docs/email-to-ticket',
+                        'docs/security-reports',
                         'docs/text-messages',
                         'docs/phone-calls',
                         'docs/proposals-and-contracts',
