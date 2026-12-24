@@ -280,3 +280,18 @@ func TestOwnersAddServices(t *testing.T) {
 		t.Fatalf("open times = %s", out)
 	}
 }
+
+func TestOneAddressCanTryToBookFiveTimesAnHour(t *testing.T) {
+	c := tests.New(t)
+	openBooking(t, c, nil)
+
+	for range 5 {
+		bookCheckup(c, firstSlot, "dana@lakeshore.example")
+	}
+	open := map[string]any{"name": "Dana", "email": "dana@lakeshore.example", "start": "2026-12-08T18:00:00Z"}
+	res := c.PostJSON("/book/tech-checkup", open).AssertInvalid("start")
+	if !strings.Contains(res.Body, "Too many bookings") {
+		t.Errorf("the sixth try in an hour got %s", res.Body)
+	}
+	c.AssertDatabaseCount("appointments", 1)
+}

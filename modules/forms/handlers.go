@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html/template"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -13,6 +14,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
+	"go.laravel.com/urls"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -31,6 +33,8 @@ type FormInput struct {
 	Questions       []QuestionInput `json:"questions"`
 	ClientsCanStart bool            `json:"clients_can_start"`
 	Creates         *string         `json:"creates"`
+	PublicSlug      *string         `json:"public_slug"`
+	NotifyEmail     *string         `json:"notify_email"`
 }
 
 // QuestionInput is a question as the editor sends it. Blank text arrives as null, so every text
@@ -234,17 +238,11 @@ func update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	changed := Form{}
+	changed := Form{ID: form.ID}
 	if failed := fillForm(r, &changed); failed != nil {
 		return failed
 	}
-	err = model.Update(r, &form, db.Values{
-		"name":              changed.Name,
-		"description":       changed.Description,
-		"questions":         changed.Questions,
-		"clients_can_start": changed.ClientsCanStart,
-		"creates":           changed.Creates,
-	})
+	err = model.Update(r, &form, changed.values())
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -254,7 +252,8 @@ func update(r *web.Request) *web.Response {
 	return web.Redirect("/forms")
 }
 
-// destroy archives a form, so it can't be sent again. Requests already sent stay.
+// destroy archives a form, so it can't be sent again, and frees its public address. Requests
+// already sent stay.
 func destroy(r *web.Request) *web.Response {
 	if err := access.Authorize(r, models.CurrentUser(r), manageForms); err != nil {
 		return web.Fail(err)
@@ -264,7 +263,7 @@ func destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := model.Update(r, &form, db.Values{"archived_at": date.Now(r)}); err != nil {
+	if err := model.Update(r, &form, db.Values{"archived_at": date.Now(r), "public_slug": nil}); err != nil {
 		return web.Fail(err)
 	}
 
@@ -284,28 +283,36 @@ func fillForm(r *web.Request, form *Form) *web.Response {
 	for _, question := range input.Questions {
 		given = append(given, question.question())
 	}
-	questions, problems := cleanQuestions(given)
-	creates := text(input.Creates)
-	if creates != "" {
-		if target, ok := targetOf(r, creates); !ok || target.Create == nil {
+	form.Name = strings.TrimSpace(input.Name)
+	form.Description = input.Description
+	form.Questions = db.JSON[[]Question]{V: given}
+	form.ClientsCanStart = input.ClientsCanStart
+	form.Creates = text(input.Creates)
+	form.PublicSlug = input.PublicSlug
+	form.NotifyEmail = input.NotifyEmail
+
+	problems, err := check(r, form)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if len(problems) > 0 {
+		return invalid(problems)
+	}
+
+	return nil
+}
+
+// check tidies a form before it's saved, and returns what's wrong with it by field.
+func check(ctx context.Context, form *Form) (map[string]string, error) {
+	questions, problems := cleanQuestions(form.Questions.V)
+	form.Questions.V = questions
+	if form.Creates != "" {
+		if target, ok := targetOf(ctx, form.Creates); !ok || target.Create == nil {
 			problems["creates"] = "Choose what a submission creates."
 		}
 	}
-	if len(problems) > 0 {
-		var invalid validation.Errors
-		for key, problem := range problems {
-			invalid.Add(key, problem)
-		}
-		return web.Fail(&web.InputError{Fields: invalid})
-	}
 
-	form.Name = strings.TrimSpace(input.Name)
-	form.Description = input.Description
-	form.Questions = db.JSON[[]Question]{V: questions}
-	form.ClientsCanStart = input.ClientsCanStart
-	form.Creates = creates
-
-	return nil
+	return problems, checkPublic(ctx, form, problems)
 }
 
 // Mapping is a field an answer can fill, offered in the form editor.
@@ -336,13 +343,14 @@ func renderEditor(r *web.Request, form *Form) *web.Response {
 		"types":     Types,
 		"mappings":  mappings,
 		"creatable": creatable,
+		"base_url":  urls.To(r, "/inquire/"),
 	})
 }
 
 // mappingsFor lists the fields answers can fill: the client's custom fields, and each target's own
 // fields and custom fields.
 func mappingsFor(ctx context.Context) ([]Mapping, error) {
-	mappings := []Mapping{}
+	mappings := slices.Clone(leadMappings)
 	clientFields, err := fields.Definitions(ctx, "client")
 	if err != nil {
 		return nil, err

@@ -19,10 +19,26 @@ type Form struct {
 	ClientsCanStart bool `json:"clients_can_start" db:",default"`
 	// Creates is the kind of record a submission makes when the request isn't attached to one,
 	// such as "project", or empty.
-	Creates    string     `json:"creates" db:",default"`
-	ArchivedAt *time.Time `json:"archived_at"`
-	CreatedAt  time.Time  `json:"created_at"`
-	UpdatedAt  time.Time  `json:"updated_at"`
+	Creates string `json:"creates" db:",default"`
+	// PublicSlug puts the form at /inquire/<slug> for anyone to fill in, filing each one as a lead.
+	PublicSlug *string `json:"public_slug"`
+	// NotifyEmail gets an email for every public form sent.
+	NotifyEmail *string    `json:"notify_email"`
+	ArchivedAt  *time.Time `json:"archived_at"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+}
+
+func (f Form) values() db.Values {
+	return db.Values{
+		"name":              f.Name,
+		"description":       f.Description,
+		"questions":         f.Questions,
+		"clients_can_start": f.ClientsCanStart,
+		"creates":           f.Creates,
+		"public_slug":       f.PublicSlug,
+		"notify_email":      f.NotifyEmail,
+	}
 }
 
 type Status string

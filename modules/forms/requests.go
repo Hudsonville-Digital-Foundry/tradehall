@@ -130,34 +130,20 @@ func save(ctx context.Context, request Request, by models.User, raw Answers, upl
 		return request, nil, ErrNotOpen
 	}
 
-	answers := Answers{}
-	problems := map[string]string{}
+	answers, problems, err := cleanAnswers(ctx, request.Questions.V, raw, final)
+	if err != nil {
+		return request, nil, err
+	}
 	for _, question := range request.Questions.V {
-		at := "answers." + question.Key
-		if question.Type == File {
-			given := uploads[question.Key]
-			switch {
-			case len(given) > maxFilesPerQuestion:
-				problems[at] = fmt.Sprintf("Attach up to %d files.", maxFilesPerQuestion)
-			case final && len(given) == 0 && question.Required && request.Answers.V[question.Key] == nil:
-				problems[at] = fmt.Sprintf("%s is required.", question.Label)
-			}
+		if question.Type != File {
 			continue
 		}
-
-		value, problem, err := cleanAnswer(ctx, question, raw[question.Key])
-		if err != nil {
-			return request, nil, err
-		}
-		if final && problem == "" && value == nil && question.Required {
-			problem = fmt.Sprintf("%s is required.", question.Label)
-		}
-		if problem != "" {
-			problems[at] = problem
-			continue
-		}
-		if value != nil {
-			answers[question.Key] = value
+		given := uploads[question.Key]
+		switch {
+		case len(given) > maxFilesPerQuestion:
+			problems["answers."+question.Key] = fmt.Sprintf("Attach up to %d files.", maxFilesPerQuestion)
+		case final && len(given) == 0 && question.Required && request.Answers.V[question.Key] == nil:
+			problems["answers."+question.Key] = fmt.Sprintf("%s is required.", question.Label)
 		}
 	}
 	if len(problems) > 0 {
@@ -231,6 +217,34 @@ func save(ctx context.Context, request Request, by models.User, raw Answers, upl
 	}
 
 	return request, nil, nil
+}
+
+// cleanAnswers checks answers to every question but file ones. When final, required questions must
+// have one. problems are keyed answers.<question key>.
+func cleanAnswers(ctx context.Context, questions []Question, raw Answers, final bool) (Answers, map[string]string, error) {
+	answers := Answers{}
+	problems := map[string]string{}
+	for _, question := range questions {
+		if question.Type == File {
+			continue
+		}
+		value, problem, err := cleanAnswer(ctx, question, raw[question.Key])
+		if err != nil {
+			return nil, nil, err
+		}
+		if final && problem == "" && value == nil && question.Required {
+			problem = fmt.Sprintf("%s is required.", question.Label)
+		}
+		if problem != "" {
+			problems["answers."+question.Key] = problem
+			continue
+		}
+		if value != nil {
+			answers[question.Key] = value
+		}
+	}
+
+	return answers, problems, nil
 }
 
 // fill copies mapped answers into the client's and the record's fields, creating the record first
