@@ -12,7 +12,7 @@ A demo install lets anyone sign in with shared accounts and try Tradehall. Turn 
 - **Switches off what's shared or secret.** Visitors can't change passwords, profiles, two-factor settings, or users, and can't open settings that hold secrets or reach other services: email, file storage, backups, updates, Cloudflare connections, MCP connections, and automation secrets. Custom code, logos, AI agents, and online payments are off too.
 - **Stays out of search engines** with `X-Robots-Tag: noindex, nofollow` on every response.
 
-The demo refuses to start when `ANTHROPIC_API_KEY`, `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET`, `SENDGRID_API_KEY`, `MAIL_SMTP_HOST`, `SUPPORT_IMAP_HOST`, `SUPPORT_INBOUND_TOKEN`, `TWILIO_ACCOUNT_SID`, `TRADEHALL_UPDATE_TOKEN`, or `TRADEHALL_DEPLOY_HOOK` is set, or when `MAIL_MAILER` is anything but `log`, so a copied `.env` can't connect a demo to real accounts.
+The demo refuses to start when `ANTHROPIC_API_KEY`, `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET`, `SENDGRID_API_KEY`, `MAIL_SMTP_HOST`, `SUPPORT_IMAP_HOST`, `SUPPORT_INBOUND_TOKEN`, `SECURITY_INBOUND_TOKEN`, `TWILIO_ACCOUNT_SID`, `TRADEHALL_UPDATE_TOKEN`, or `TRADEHALL_DEPLOY_HOOK` is set, or when `MAIL_MAILER` is anything but `log`, so a copied `.env` can't connect a demo to real accounts.
 
 ## Settings
 

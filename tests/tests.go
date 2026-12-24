@@ -40,6 +40,7 @@ var testEnv = map[string]string{
 	"SUPPORT_INBOUND_ADDRESS": "",
 	"SUPPORT_INBOUND_TOKEN":   "",
 	"SUPPORT_IMAP_HOST":       "",
+	"SECURITY_INBOUND_TOKEN":  "",
 	"TWILIO_ACCOUNT_SID":      "",
 	"TRADEHALL_UPDATE_CHECK":  "false",
 }

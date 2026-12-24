@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"mime"
 	"net/http"
-	"path"
 	"strings"
 	"time"
 
@@ -44,12 +43,6 @@ type TicketAttachment struct {
 	Path          string    `json:"-"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
-}
-
-// NewAttachment is a file to add to a reply.
-type NewAttachment struct {
-	Name string
-	Data []byte
 }
 
 func createTicketAttachmentsTable(ctx context.Context) error {
@@ -108,7 +101,7 @@ func attach(ctx context.Context, reply TicketReply, attachments []NewAttachment)
 
 	for _, attachment := range attachments {
 		detected := mimetype.Detect(attachment.Data)
-		name := cleanName(attachment.Name)
+		name := files.CleanName(attachment.Name)
 		p := fmt.Sprintf("tickets/%d/%s%s", reply.TicketID, strings.ToLower(str.Random(24)), detected.Extension())
 		if err := disk.Put(ctx, p, attachment.Data); err != nil {
 			cleanUp()
@@ -131,29 +124,6 @@ func attach(ctx context.Context, reply TicketReply, attachments []NewAttachment)
 	}
 
 	return stored, nil
-}
-
-// cleanName keeps the name people see, without folders or control characters.
-func cleanName(name string) string {
-	name = path.Base(strings.ReplaceAll(name, `\`, "/"))
-	name = strings.Map(func(r rune) rune {
-		if r < 0x20 || r == 0x7f {
-			return -1
-		}
-		return r
-	}, name)
-	if name == "" || name == "." || name == "/" {
-		name = "file"
-	}
-	if len(name) > 200 {
-		ext := path.Ext(name)
-		if len(ext) > 20 {
-			ext = ""
-		}
-		name = name[:200-len(ext)] + ext
-	}
-
-	return name
 }
 
 // showAttachment downloads a file for staff who can see tickets.

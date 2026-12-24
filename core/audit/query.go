@@ -22,6 +22,7 @@ var Kinds = []Kind{
 	{Key: "client", Label: "Clients"},
 	{Key: "invoice", Label: "Invoices"},
 	{Key: "contract", Label: "Contracts"},
+	{Key: "security_report", Label: "Security reports"},
 	{Key: "agent", Label: "Agent approvals"},
 	{Key: "tool", Label: "AI tool calls"},
 	{Key: "audit", Label: "Audit log"},

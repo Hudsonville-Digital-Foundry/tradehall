@@ -148,6 +148,7 @@ func (d *Demo) check(app *laravel.Registrar) error {
 		"MAIL_SMTP_HOST":         "the demo sends no email",
 		"SUPPORT_IMAP_HOST":      "the demo reads no mailbox",
 		"SUPPORT_INBOUND_TOKEN":  "the demo takes no inbound email",
+		"SECURITY_INBOUND_TOKEN": "the demo takes no inbound email",
 		"TWILIO_ACCOUNT_SID":     "the demo sends no texts",
 		"TRADEHALL_UPDATE_TOKEN": "a demo has no use for a GitHub token",
 		"TRADEHALL_DEPLOY_HOOK":  "a demo doesn't update itself",
