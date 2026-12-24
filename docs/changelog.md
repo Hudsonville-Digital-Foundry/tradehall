@@ -2,6 +2,14 @@
 
 What changed in each release, for the people running Tradehall. Each section opens that release's notes on GitHub and under Settings > About and updates.
 
+## 0.12.1
+
+Links to your Tradehall now preview with your business name.
+
+### Fixed
+
+- **Page titles and link previews.** Every page used to reach the browser titled "Tradehall", so a login link, public form, or booking page shared by text, email, or chat previewed as "Tradehall" instead of your business. Every page now starts with the name under Settings > Branding, and the login page, public forms, and booking pages carry their own title and description for previews and search engines. Password reset, invitation, two-factor, setup, booking manage links, and error pages ask search engines to leave them out. Titles in the browser tab look the same as before.
+
 ## 0.12.0
 
 Forms can now be public. Link one from your website, and each person who fills it in becomes a lead. If you publish software, security reports can now come in by email and stay private. Unbilled work also gets its own page, and you can cap the markup on domain renewals.
