@@ -10,6 +10,7 @@
 | Claude | Agents, chat replies, and automation drafts | Nothing; the key is checked and saved |
 | Single sign-on | Staff sign in with Pocket ID, Google, Microsoft, or another OpenID Connect provider | Nothing at the provider; its discovery document and signing keys are checked. The card also needs `users.manage` ([how](single-sign-on.md)) |
 | Namecheap | Domains registered at Namecheap, with expiry dates and renewal prices | Nothing at Namecheap; the key is checked against your domain list and a first sync runs. Needs API access on and this server's IPv4 address whitelisted ([how](domains.md#connecting-namecheap)) |
+| Security reports | Email to your security address, filed as private reports | Nothing at Cloudflare; you add an Email Worker with the same token. The card also needs `security.reports.manage` ([how](security-reports.md)) |
 
 Only roles with **Connect and disconnect Stripe, Twilio, SendGrid, Claude, and other services** (`system.integrations`) see the page. The Twilio card also needs `support.texts.manage`, the SendGrid card `system.email`, and the Claude card `agents.manage`. Keys can spend money and send as your business, so grant these only to owners.
 
@@ -25,7 +26,7 @@ Webhooks need Tradehall on a public HTTPS address, and `APP_URL` must be that ad
 
 ## The environment still wins
 
-Anything set in the environment overrides the card and locks it: `STRIPE_SECRET` for Stripe, `TWILIO_ACCOUNT_SID` for Twilio, `MAIL_MAILER` for email, `ANTHROPIC_API_KEY` for Claude, and `SSO_ISSUER` for single sign-on. A locked card shows what's in use and can still run Test. Remove the variable to manage the service on the page. Installs that keep every secret in the environment keep working as before.
+Anything set in the environment overrides the card and locks it: `STRIPE_SECRET` for Stripe, `TWILIO_ACCOUNT_SID` for Twilio, `MAIL_MAILER` for email, `ANTHROPIC_API_KEY` for Claude, `SSO_ISSUER` for single sign-on, and `SECURITY_INBOUND_TOKEN` for security reports. A locked card shows what's in use and can still run Test. Remove the variable to manage the service on the page. Installs that keep every secret in the environment keep working as before.
 
 ## How keys are stored
 

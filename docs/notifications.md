@@ -32,6 +32,7 @@ Every moment agents can act on (a signal) can notify, plus a few that only notif
 - A client submits a form, someone sends a public form, or someone books time
 - A client website stops answering, or a domain expires
 - An agent asks for approval
+- A security report arrives, without saying what it is about
 - Someone or an agent sends you a note (`notifications_send`)
 
 Reminders that email already covers, such as renewals coming up, a warranty ending, or an invoice reaching an overdue reminder, start off. Turn any of them on in the list.

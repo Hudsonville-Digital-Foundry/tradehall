@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { inputClass } from '@/components/ui/input';
+import { fieldIconClass, inputClass } from '@/components/ui/input';
 import { matchesSetting } from '@/lib/settings';
 import { cn } from '@/lib/utils';
 import type { SettingsSection } from '@/types';
@@ -21,10 +21,7 @@ export function SettingsSearchInput({
 }) {
     return (
         <div className={cn('relative', className)}>
-            <Search
-                aria-hidden
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
+            <Search aria-hidden className={fieldIconClass.left} />
             <input
                 type="search"
                 value={value}

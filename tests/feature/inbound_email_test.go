@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/mailtest"
 	"go.laravel.com/model"
 
+	"tradehall/core/inmail"
 	"tradehall/core/models"
 	"tradehall/modules/support"
 	"tradehall/tests"
@@ -267,7 +268,7 @@ func TestQuotedTextAndSignaturesAreStripped(t *testing.T) {
 func TestHTMLOnlyEmailsBecomeText(t *testing.T) {
 	raw := "From: pat@client.test\r\nTo: support@hdf.test\r\nSubject: Hi\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" +
 		"<html><head><style>p{}</style></head><body><p>Hello&nbsp;there,</p><p>The <b>fax</b> is down.<br>Thanks</p></body></html>"
-	email, err := support.ParseEmail([]byte(raw))
+	email, err := inmail.Parse([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
