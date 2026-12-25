@@ -2,6 +2,22 @@
 
 What changed in each release, for the people running Tradehall. Each section opens that release's notes on GitHub and under Settings > About and updates.
 
+## 0.13.0
+
+Talk with clients outside tickets. A client's Texts tab becomes Messages, where staff email or text a contact and the answers come back to the same conversation.
+
+### New
+
+- **Messages.** Under a client's Support tabs, **Send a message** emails or texts one of their contacts, starting on the contact's preferred channel and saying why a channel is off (no address, a bounce, no mobile, a STOP reply, or Twilio not connected). The client sees an ordinary email from the staff member, signed with your business name, or an ordinary text. Their answer joins the same conversation, unread until someone opens it, and the staff member who last wrote gets an email they can answer from and a phone notification. **Make a ticket** turns an answered conversation into a ticket with the conversation so far as an internal note. Emails are tracked like ticket replies, so delivered, opened, and bounced show under each one. Answers only come back once [email-to-ticket](email-to-ticket.md) is set up; until then they go to your sending address and the form says so. `support_list_messages`, `support_get_email_thread`, `support_send_message`, `support_reply_email`, and `support_open_ticket_from_email` let Claude do the same, and the ones that send ask the model to check the wording with you first. See [Messages](messages.md).
+
+### Changed
+
+- **Texts tab is now Messages.** Texts with a contact work as before, beside email conversations. Old links to a client's Texts tab open Messages.
+
+### After you update
+
+- For clients' answers to come back, set up [email-to-ticket](email-to-ticket.md) if you haven't: `SUPPORT_INBOUND_ADDRESS` plus the webhook or IMAP. The phone notification for answers starts on for staff who already get notifications; turn it off under Settings > Notifications if you don't want it.
+
 ## 0.12.1
 
 Links to your Tradehall now preview with your business name.
