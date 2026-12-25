@@ -30,7 +30,7 @@ import (
 )
 
 // Version is this build's release. The release workflow tags vX.Y.Z to match it.
-const Version = "0.12.1"
+const Version = "0.13.0"
 
 const (
 	statusKey  = "updates.status"
