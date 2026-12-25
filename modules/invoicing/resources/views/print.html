@@ -48,6 +48,7 @@
         <div>
             <div class="muted">{{if eq .Kind "Quote"}}Prepared for{{else}}Bill to{{end}}</div>
             <strong>{{.Client.Name}}</strong>
+            {{range .Address}}<br>{{.}}{{end}}
             {{with .Contact}}<br>{{.Name}}{{with .Email}}<br>{{.}}{{end}}{{with .Phone}}<br>{{.}}{{end}}{{end}}
         </div>
 

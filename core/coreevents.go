@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 
 	"tradehall/core/catalog"
@@ -88,6 +89,21 @@ func CreateClient(ctx context.Context, client *models.Client, values fields.Valu
 	}
 
 	return catalog.Publish(ctx, "core.client_created", &client.ID, map[string]any{"client": client, "contact": contact})
+}
+
+// ClientUpdated is dispatched after staff or a tool change a client's details, so modules that
+// keep a copy, such as the client's Stripe customer, can catch up.
+type ClientUpdated struct {
+	Client models.Client
+}
+
+// UpdateClient saves changes to a client's details and announces them.
+func UpdateClient(ctx context.Context, client *models.Client, values db.Values) error {
+	if err := model.Update(ctx, client, values); err != nil {
+		return err
+	}
+
+	return event.Dispatch(ctx, ClientUpdated{Client: *client})
 }
 
 func coreEntities() []fields.Entity {

@@ -28,6 +28,7 @@ type NewClient struct {
 	Contact      core.FirstContact `json:"contact"`
 	Notes        *string           `json:"notes"`
 	ParentID     *int64            `json:"parent_id"`
+	Address      models.Address    `json:"address"`
 	CustomFields map[string]any    `json:"custom_fields"`
 }
 
@@ -39,7 +40,23 @@ func (f *NewClient) Rules() validation.Rules {
 		rule.Field(&f.Contact.Email, rule.Email, rule.Max(255)),
 		rule.Field(&f.Contact.Phone, rule.Max(50)),
 		rule.Field(&f.ParentID, model.Exists[models.Client]()),
+		rule.Field(&f.Address.Line1, rule.Max(255)),
+		rule.Field(&f.Address.Line2, rule.Max(255)),
+		rule.Field(&f.Address.City, rule.Max(255)),
+		rule.Field(&f.Address.State, rule.Max(255)),
+		rule.Field(&f.Address.PostalCode, rule.Max(255)),
+		rule.Field(&f.Address.Country, rule.Max(255)),
 	)
+}
+
+// address is the form's cleaned billing address, or the reason it can't be saved.
+func (f *NewClient) address() (models.Address, *web.Response) {
+	address := f.Address.Clean()
+	if field, problem := address.Problem(); problem != "" {
+		return address, web.Invalid("address."+field, problem)
+	}
+
+	return address, nil
 }
 
 func Index(r *web.Request) *web.Response {
@@ -133,8 +150,13 @@ func Store(r *web.Request) *web.Response {
 	if problem := form.Contact.Problem(); problem != "" {
 		return web.Invalid("contact.name", problem)
 	}
+	address, refused := form.address()
+	if refused != nil {
+		return refused
+	}
 
 	client := models.Client{Name: form.Name, Notes: form.Notes, ParentID: form.ParentID}
+	client.SetAddress(address)
 	if err := core.CreateClient(r, &client, values, form.Contact, user); err != nil {
 		return web.Fail(err)
 	}
@@ -221,19 +243,26 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	billingAddress, err := models.BillingAddress(r, client.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Clients/Show", inertia.Props{
-		"client":          client,
-		"notes_html":      markdown.NoteOf(client.Notes),
-		"contacts":        contactRows,
-		"parent":          parent,
-		"shared_contacts": sharedRows,
-		"sub_brands":      subBrands,
-		"activities":      activities,
-		"custom_fields":   customFields,
-		"can_manage":      canManage,
-		"can_invite":      canInvite,
-		"can_view_as":     canViewAs,
-		"staff":           staff,
+		"client":                      client,
+		"notes_html":                  markdown.NoteOf(client.Notes),
+		"billing_address":             billingAddress.Lines(),
+		"billing_address_from_parent": client.Address().IsZero() && !billingAddress.IsZero(),
+		"contacts":                    contactRows,
+		"parent":                      parent,
+		"shared_contacts":             sharedRows,
+		"sub_brands":                  subBrands,
+		"activities":                  activities,
+		"custom_fields":               customFields,
+		"can_manage":                  canManage,
+		"can_invite":                  canInvite,
+		"can_view_as":                 canViewAs,
+		"staff":                       staff,
 	})
 }
 
@@ -269,10 +298,14 @@ func Update(r *web.Request) *web.Response {
 		return web.Invalid("parent_id", problem)
 	}
 
-	err = model.Update(r, &client, db.Values{
-		"name": form.Name, "notes": form.Notes, "parent_id": form.ParentID,
-	})
-	if err != nil {
+	address, refused := form.address()
+	if refused != nil {
+		return refused
+	}
+
+	values := address.Values()
+	values["name"], values["notes"], values["parent_id"] = form.Name, form.Notes, form.ParentID
+	if err := core.UpdateClient(r, &client, values); err != nil {
 		return web.Fail(err)
 	}
 	inertia.Flash(r, "toast", "Saved "+client.Name+".")

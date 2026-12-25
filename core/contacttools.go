@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
+	"maps"
 	"strings"
 
 	"go.laravel.com/db"
@@ -54,14 +55,15 @@ func contactTools() []tools.Tool {
 	return []tools.Tool{
 		{
 			Name: "clients_update", Module: "core", Title: "Update a client",
-			Description: "Change a client's name or notes, or make it a sub-brand of another client " +
-				"with parent_id (null makes it stand alone). Sub-brands go one level deep. Leave out what " +
+			Description: "Change a client's name, notes, or billing address, or make it a sub-brand of another " +
+				"client with parent_id (null makes it stand alone). Sub-brands go one level deep. Leave out what " +
 				"shouldn't change. custom_fields_set changes custom fields.",
 			Schema: map[string]any{
 				"type": "object",
 				"properties": map[string]any{
 					"client_id": id, "name": text, "notes": text,
 					"parent_id": map[string]any{"type": []string{"integer", "null"}, "description": "The client this one is a sub-brand of."},
+					"address":   AddressSchema(true),
 				},
 				"required": []string{"client_id"},
 			},
@@ -112,6 +114,40 @@ type clientChanges struct {
 	Notes    *string `json:"notes"`
 	// ParentID is left out to keep the parent, and null to make the client stand alone.
 	ParentID jsontext.Value `json:"parent_id"`
+	// Address is left out to keep the address, and null to remove it.
+	Address jsontext.Value `json:"address"`
+}
+
+// AddressSchema describes a billing address in a tool's input. nullable lets null remove it.
+func AddressSchema(nullable bool) map[string]any {
+	text := map[string]any{"type": "string"}
+	schema := map[string]any{
+		"type": "object",
+		"description": "The billing address printed on invoices and sent to Stripe, which needs it for tax. It " +
+			"replaces the whole address. Street, city, postal code, and country are needed, and a state in the " +
+			"US and Canada. A sub-brand without one uses its parent's.",
+		"properties": map[string]any{
+			"line1": text, "line2": text, "city": text, "postal_code": text,
+			"state":   map[string]any{"type": "string", "description": "Such as MI."},
+			"country": map[string]any{"type": "string", "description": "Two-letter code, such as US."},
+		},
+	}
+	if nullable {
+		schema["type"] = []string{"object", "null"}
+		schema["description"] = schema["description"].(string) + " null removes it."
+	}
+
+	return schema
+}
+
+// toolAddress is a cleaned address from a tool's input, or why it can't be saved.
+func toolAddress(address models.Address) (models.Address, error) {
+	address = address.Clean()
+	if field, problem := address.Problem(); problem != "" {
+		return address, tools.InvalidInput("address." + field + ": " + problem)
+	}
+
+	return address, nil
 }
 
 func updateClient(ctx context.Context, call tools.Invocation) (any, error) {
@@ -153,11 +189,24 @@ func updateClient(ctx context.Context, call tools.Invocation) (any, error) {
 		}
 		values["parent_id"] = parentID
 	}
+	if len(input.Address) > 0 {
+		var given *models.Address
+		if err := json.Unmarshal(input.Address, &given); err != nil {
+			return nil, tools.InvalidInput("address must be an object with line1, line2, city, state, postal_code, and country, or null.")
+		}
+		address := models.Address{}
+		if given != nil {
+			if address, err = toolAddress(*given); err != nil {
+				return nil, err
+			}
+		}
+		maps.Copy(values, address.Values())
+	}
 	if len(values) == 0 {
 		return map[string]any{"client": client}, nil
 	}
 
-	if err := model.Update(ctx, &client, values); err != nil {
+	if err := UpdateClient(ctx, &client, values); err != nil {
 		return nil, err
 	}
 

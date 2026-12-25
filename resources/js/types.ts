@@ -160,7 +160,22 @@ export interface Client {
     notes: string | null;
     parent_id: number | null;
     archived_at: string | null;
+    address_line1: string | null;
+    address_line2: string | null;
+    city: string | null;
+    state: string | null;
+    postal_code: string | null;
+    country: string | null;
     created_at: string;
+}
+
+export interface Address {
+    line1: string;
+    line2: string;
+    city: string;
+    state: string;
+    postal_code: string;
+    country: string;
 }
 
 export type ReplyChannel = 'email' | 'text';

@@ -358,6 +358,8 @@ type printPage struct {
 	Dates    []printDate
 	Badge    string
 	Client   models.Client
+	// Address is the client's billing address, one line each.
+	Address []string
 	// Contact is who it's addressed to at the client, or nil.
 	Contact *models.ClientContact
 	Lines   []printLine
@@ -410,8 +412,13 @@ func printable(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	address, err := models.BillingAddress(r, client.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
 
 	page := printPage{
+		Address:  address.Lines(),
 		Contact:  contact,
 		Business: config.From(r).App.Name,
 		Kind:     "Invoice",

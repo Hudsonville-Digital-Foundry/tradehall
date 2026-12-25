@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
+import AddressFields, { addressOf } from '@/components/clients/AddressFields';
 import { Button, ButtonLink, Field, Input, PageHeader, Panel, Select, Textarea } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
 import type { Client } from '@/types';
@@ -18,7 +19,9 @@ export default function ClientsEdit({
         name: client.name,
         notes: client.notes ?? '',
         parent_id: client.parent_id ? String(client.parent_id) : '',
+        address: addressOf(client),
     });
+    const errors = form.errors as Record<string, string | undefined>;
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -60,6 +63,16 @@ export default function ClientsEdit({
                             ))}
                         </Select>
                     </Field>
+                    <AddressFields
+                        value={form.data.address}
+                        onChange={(address) => form.setData('address', address)}
+                        errors={errors}
+                        hint={
+                            form.data.parent_id
+                                ? 'Printed on invoices and sent to Stripe for tax. Leave it blank to bill at the parent client’s address.'
+                                : 'Printed on invoices and sent to Stripe for tax. Leave it blank if you don’t have it yet.'
+                        }
+                    />
                     <Field label="Notes" error={form.errors.notes}>
                         <Textarea
                             rows={3}
