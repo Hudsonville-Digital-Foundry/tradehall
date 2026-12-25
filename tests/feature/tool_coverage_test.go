@@ -146,6 +146,9 @@ var toolsFor = map[string][]string{
 	"POST /clients/{client}/texts":                           {"support_send_text"},
 	"POST /support/texts":                                    {"support_send_text"},
 	"POST /clients/{client}/texts/{text}/ticket":             {"support_open_ticket_from_text"},
+	"POST /clients/{client}/messages":                        {"support_send_message"},
+	"POST /clients/{client}/messages/{thread}/replies":       {"support_reply_email"},
+	"POST /clients/{client}/messages/{thread}/ticket":        {"support_open_ticket_from_email"},
 	"POST /clients/{client}/time":                            {"timesheets_log_time"},
 }
 

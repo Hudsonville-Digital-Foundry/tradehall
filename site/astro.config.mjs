@@ -52,6 +52,7 @@ export default defineConfig({
                         'docs/stripe',
                         'docs/email-to-ticket',
                         'docs/security-reports',
+                        'docs/messages',
                         'docs/text-messages',
                         'docs/phone-calls',
                         'docs/proposals-and-contracts',

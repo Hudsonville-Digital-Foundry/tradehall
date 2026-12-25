@@ -37,7 +37,7 @@ To set the account in the environment instead, set `TWILIO_ACCOUNT_SID`, `TWILIO
 - **Duplicates.** Each text is handled once, so Twilio retrying a webhook never posts twice.
 - **Floods.** After 15 texts from one number in ten minutes, the rest are kept in the number's conversation on the Texts page but not answered: no ticket, no reply, and no spam screening, so a runaway sender can't run up the Twilio or Claude bill. STOP and HELP still work, and texts go through normally again once the ten minutes pass. Delivery updates from Twilio are never limited.
 
-To text a contact about something that isn't a ticket, reply from their conversation on the Texts page or use the client's Texts tab (see [Phone calls](phone-calls.md#texts-outside-tickets)).
+To text a contact about something that isn't a ticket, reply from their conversation on the Texts page or use the client's Messages tab (see [Phone calls](phone-calls.md#texts-outside-tickets)).
 
 The ticket triage agent and automations see texted tickets like any other: `support.ticket_opened` and `support.client_replied` fire as usual.
 

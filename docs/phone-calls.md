@@ -36,11 +36,11 @@ Each staff member sets their own phone passcode, 4 to 8 digits, under Settings >
 
 ## Calling clients back
 
-**Call back** on a call, a ticket, or a client's Texts tab rings your phone first, then calls the client from the support number once you answer, so clients only ever see one number. It uses the phone set under Settings > Integrations > Phone calls. If you have a phone passcode, you enter it before the client is rung.
+**Call back** on a call, a ticket, or a text conversation on a client's Messages tab rings your phone first, then calls the client from the support number once you answer, so clients only ever see one number. It uses the phone set under Settings > Integrations > Phone calls. If you have a phone passcode, you enter it before the client is rung.
 
 ## Texts outside tickets
 
-The Texts page and a client's **Texts** tab show every text with their contacts, and send a one-off text to a contact that isn't about a ticket, such as "Your laptop arrived. Want it Tuesday?". Their reply within a week comes back to the same conversation instead of opening a ticket, and the Texts sidebar entry counts unread replies. **Make a ticket** turns a reply into a ticket, photos included. A reply that names a ticket, such as "#42", still goes on it. Keep these to account and service matters: marketing texts aren't covered by a Customer Care campaign.
+The Texts page and a client's **Messages** tab (see [Messages](messages.md)) show every text with their contacts, and send a one-off text to a contact that isn't about a ticket, such as "Your laptop arrived. Want it Tuesday?". Their reply within a week comes back to the same conversation instead of opening a ticket, and the Texts sidebar entry counts unread replies. **Make a ticket** turns a reply into a ticket, photos included. A reply that names a ticket, such as "#42", still goes on it. Keep these to account and service matters: marketing texts aren't covered by a Customer Care campaign.
 
 ## Spam texts
 

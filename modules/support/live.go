@@ -47,7 +47,7 @@ func (e TicketChanged) BroadcastOn() []broadcast.Channel {
 func (TicketChanged) BroadcastNow() bool { return true }
 
 // TextsChanged is broadcast when a text comes in, goes out, changes status or is sorted, so the
-// Texts inbox, a client's Texts tab and the sidebar badge reload.
+// Texts inbox, a client's Messages tab and the sidebar badge reload.
 type TextsChanged struct{}
 
 func (TextsChanged) BroadcastOn() []broadcast.Channel {

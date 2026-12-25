@@ -47,7 +47,7 @@ const (
 const Triage Outcome = "triage"
 
 // Conversed is a text that answers a text staff sent outside any ticket. It stays unread, with no
-// resolved_at, until someone opens the client's Texts tab.
+// resolved_at, until someone opens the client's Messages tab.
 const Conversed Outcome = "conversation"
 
 // textThreadWindow is how long after the last text a new one still adds to the same ticket.

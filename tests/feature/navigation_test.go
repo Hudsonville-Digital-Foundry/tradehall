@@ -134,7 +134,7 @@ func TestClientTabsComeGroupedForTheClientPage(t *testing.T) {
 	for _, tab := range tabs {
 		got = append(got, fmt.Sprint(tab["group"], ":", tab["label"]))
 	}
-	want := "[Support:Tickets Support:Texts Support:Forms Work:Projects Work:Reports Work:Checkups Work:Time " +
+	want := "[Support:Tickets Support:Messages Support:Forms Work:Projects Work:Reports Work:Checkups Work:Time " +
 		"Services:Websites Services:Domains Services:Microsoft 365 Services:Google Workspace Services:1Password Services:Assets Services:Shopify " +
 		"Billing:Proposals Billing:Invoices Billing:Agreement Billing:Contracts]"
 	if fmt.Sprint(got) != want {
