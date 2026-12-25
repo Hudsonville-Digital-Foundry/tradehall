@@ -1,0 +1,13 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+{{if .ReplyAbove}}<p style="color:#78716c;font-size:12px;margin:0 0 16px">Reply above this line to answer {{.Author}} by email.</p>{{end}}
+<h1>{{.Author}} answered your email</h1>
+<p>{{.Client}}, "{{.Subject}}":</p>
+
+{{template "mail::panel" (render "body" .)}}
+
+{{template "mail::button" (dict "Label" "Open the conversation" "URL" .URL)}}
+{{end}}
+
+{{define "body"}}{{.BodyHTML}}{{end}}

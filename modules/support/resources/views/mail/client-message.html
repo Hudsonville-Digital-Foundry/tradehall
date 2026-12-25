@@ -1,0 +1,8 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+{{.BodyHTML}}
+
+<p style="margin:24px 0 0">{{.Author}}<br>{{.Business}}</p>
+{{if .ReplyAbove}}<p style="color:#78716c;font-size:12px;margin:24px 0 0">Reply to this email to answer {{.Author}}.</p>{{end}}
+{{end}}

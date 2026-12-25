@@ -9,7 +9,7 @@ Pages that change while someone has them open update on their own: a client's re
 | Tickets, a client's Tickets tab | Any ticket is opened, changed, or replied to |
 | A ticket (staff) | It is changed or replied to, including internal notes |
 | A ticket and the ticket list (portal) | It is changed or replied to, without internal notes |
-| Texts, a client's Texts tab | A text comes in, goes out, changes status, or is sorted |
+| Texts, a client's Messages tab | A text or email comes in, goes out, changes status, or is sorted |
 | Calls | A call comes in, moves along, or is sorted |
 | Agents, an agent, an agent run | A run starts, moves along, waits for approval, or finishes, or someone decides on a request |
 | Chat and a chat thread | A message arrives, an agent starts or finishes work, or someone decides on a request |
