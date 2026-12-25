@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
+import AddressFields, { emptyAddress } from '@/components/clients/AddressFields';
 import { type CustomFieldDefinition, CustomFieldInputs, type CustomValues } from '@/components/CustomFields';
 import { Button, Field, Input, PageHeader, Panel, Select, Textarea } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
@@ -19,6 +20,7 @@ export default function ClientsCreate({
         contact: { name: '', title: '', email: '', phone: '' },
         notes: '',
         parent_id: parent_id ? String(parent_id) : '',
+        address: emptyAddress,
         custom_fields: {} as CustomValues,
     });
     const errors = form.errors as Record<string, string | undefined>;
@@ -94,6 +96,16 @@ export default function ClientsCreate({
                             </Field>
                         </div>
                     </fieldset>
+                    <AddressFields
+                        value={form.data.address}
+                        onChange={(address) => form.setData('address', address)}
+                        errors={errors}
+                        hint={
+                            form.data.parent_id
+                                ? 'Printed on invoices and sent to Stripe for tax. Leave it blank to bill at the parent client’s address.'
+                                : 'Printed on invoices and sent to Stripe for tax. Leave it blank if you don’t have it yet.'
+                        }
+                    />
                     <Field label="Notes" error={errors.notes}>
                         <Textarea
                             rows={3}

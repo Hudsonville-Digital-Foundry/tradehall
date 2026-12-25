@@ -21,8 +21,17 @@ type Client struct {
 	// ArchivedAt hides a client that's no longer active from the clients list and from the
 	// client choices on new records. Its records, history, and portal sign-ins stay.
 	ArchivedAt *time.Time `json:"archived_at"`
-	CreatedAt  time.Time  `json:"created_at"`
-	UpdatedAt  time.Time  `json:"updated_at"`
+	// The billing address goes on printed invoices and to the client's Stripe customer, where
+	// Stripe Tax needs it. Country is a two-letter code such as US. A sub-brand without one
+	// uses its parent's.
+	AddressLine1 *string   `json:"address_line1"`
+	AddressLine2 *string   `json:"address_line2"`
+	City         *string   `json:"city"`
+	State        *string   `json:"state"`
+	PostalCode   *string   `json:"postal_code"`
+	Country      *string   `json:"country"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 
 	Users    []User          `json:"users,omitzero" model:"has_many"`
 	Contacts []ClientContact `json:"contacts,omitzero" model:"has_many"`

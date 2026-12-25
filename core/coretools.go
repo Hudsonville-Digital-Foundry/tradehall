@@ -43,7 +43,7 @@ func coreTools() []tools.Tool {
 		},
 		{
 			Name: "clients_get", Module: "core", Title: "Get a client",
-			Description: "A client's details and custom fields, their contacts (people with title, email, phone, and " +
+			Description: "A client's details and custom fields, the billing address it's invoiced at (its own or its parent's), their contacts (people with title, email, phone, and " +
 				"whether they're the primary or billing contact or can use the portal), its parent client and " +
 				"sub-brands, and their 20 most recent activities from every module.",
 			Schema:     tools.ClientIDSchema(),
@@ -72,6 +72,7 @@ func coreTools() []tools.Tool {
 					},
 					"notes":     map[string]any{"type": "string"},
 					"parent_id": map[string]any{"type": "integer", "description": "The client this one is a sub-brand of."},
+					"address":   AddressSchema(false),
 					"custom_fields": map[string]any{
 						"type":        "object",
 						"description": "Custom field keys to values. custom_fields_list names the fields and their types.",
@@ -252,7 +253,13 @@ func getClient(ctx context.Context, call tools.Invocation) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	result := map[string]any{"client": client, "contacts": contacts, "sub_brands": brands, "assigned_staff": staff}
+	billingAddress, err := models.BillingAddress(ctx, client.ID)
+	if err != nil {
+		return nil, err
+	}
+	result := map[string]any{
+		"client": client, "billing_address": billingAddress, "contacts": contacts, "sub_brands": brands, "assigned_staff": staff,
+	}
 	if client.ParentID != nil {
 		parent, err := model.Find[models.Client](ctx, *client.ParentID)
 		if err != nil {
@@ -300,6 +307,7 @@ type newClient struct {
 	Contact      FirstContact   `json:"contact"`
 	Notes        *string        `json:"notes"`
 	ParentID     *int64         `json:"parent_id"`
+	Address      models.Address `json:"address"`
 	CustomFields map[string]any `json:"custom_fields"`
 }
 
@@ -337,8 +345,13 @@ func addClient(ctx context.Context, call tools.Invocation) (any, error) {
 	if problem := input.Contact.Problem(); problem != "" {
 		return nil, tools.InvalidInput(problem)
 	}
+	address, err := toolAddress(input.Address)
+	if err != nil {
+		return nil, err
+	}
 
 	client := models.Client{Name: strings.TrimSpace(input.Name), Notes: input.Notes, ParentID: input.ParentID}
+	client.SetAddress(address)
 	if err := CreateClient(ctx, &client, values, input.Contact, call.User); err != nil {
 		return nil, err
 	}

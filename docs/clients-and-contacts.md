@@ -2,7 +2,15 @@
 
 A client is a business you work for. Its page lists the people you deal with there, the businesses it owns that you also look after, and everything every module has done for it.
 
-A client has a name, notes, and custom fields. Email addresses and phone numbers belong to its contacts, so a business's main line is a contact too. Adding a client asks for a main contact, who becomes its primary and billing contact (without a portal login), and `clients_create` takes the same as `contact`. Making a lead a client turns the lead's contact into the primary contact. Updating to this release moves each client's old email and phone onto a new "Main line" contact named for the business, unless a contact already had them. It becomes the primary contact when the client had none.
+A client has a name, notes, a billing address, and custom fields. Email addresses and phone numbers belong to its contacts, so a business's main line is a contact too. Adding a client asks for a main contact, who becomes its primary and billing contact (without a portal login), and `clients_create` takes the same as `contact`. Making a lead a client turns the lead's contact into the primary contact. Updating to this release moves each client's old email and phone onto a new "Main line" contact named for the business, unless a contact already had them. It becomes the primary contact when the client had none.
+
+## Billing address
+
+A client's billing address goes under its name on printed invoices and quotes, and to its Stripe customer, where Stripe Tax uses it to work out sales tax. Add it when you add or edit the client: street, city, state, ZIP or postal code, and a two-letter country code such as US. The street, city, postal code, and country are needed once any part is filled in, plus a state in the US and Canada. Leave it all blank if you don't have it yet.
+
+A sub-brand without an address of its own is billed at its main client's address, and its page says so. Give it its own address when it pays its own bills.
+
+Saving a client updates its Stripe customer, and the Stripe customers of its sub-brands, shortly after. Invoices Stripe already finalized keep the address they were made with. Claude and agents set the address with `address` on `clients_create` and `clients_update` (null removes it), and `clients_get` returns the address the client is billed at as `billing_address`.
 
 ## The clients list
 

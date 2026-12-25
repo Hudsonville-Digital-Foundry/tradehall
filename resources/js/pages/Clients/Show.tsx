@@ -18,6 +18,8 @@ import type { Activity, Client, ClientContact } from '@/types';
 export default function ClientsShow({
     client,
     notes_html,
+    billing_address,
+    billing_address_from_parent,
     contacts,
     parent,
     shared_contacts,
@@ -31,6 +33,8 @@ export default function ClientsShow({
 }: {
     client: Client;
     notes_html: string;
+    billing_address: string[];
+    billing_address_from_parent: boolean;
     contacts: ClientContact[];
     parent: Client | null;
     shared_contacts: ClientContact[];
@@ -158,6 +162,27 @@ export default function ClientsShow({
                                 </dd>
                             </div>
                         )}
+                        <div>
+                            <dt className="text-muted-foreground">Billing address</dt>
+                            <dd>
+                                {billing_address.length > 0 ? (
+                                    <>
+                                        {billing_address.map((line) => (
+                                            <span key={line} className="block">
+                                                {line}
+                                            </span>
+                                        ))}
+                                        {billing_address_from_parent && parent && (
+                                            <span className="block text-xs text-muted-foreground">
+                                                {parent.name}’s address
+                                            </span>
+                                        )}
+                                    </>
+                                ) : (
+                                    'None'
+                                )}
+                            </dd>
+                        </div>
                         <div>
                             <dt className="text-muted-foreground">Notes</dt>
                             <dd>{notes_html ? <Markdown html={notes_html} /> : 'None'}</dd>

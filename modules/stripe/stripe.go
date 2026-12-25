@@ -92,8 +92,10 @@ func (s *Stripe) Register(app *laravel.Registrar) error {
 		db.Migration{Name: "2026_12_03_500000_create_stripe_tables", Run: createStripeTables},
 		db.Migration{Name: "2026_12_06_500000_create_stripe_invoices_table", Run: createStripeInvoicesTable},
 	)
-	app.Listeners(laravel.Listen(queueSync), laravel.Listen(markPaidOutOfBand), laravel.Listen(queuePartialPayment), laravel.Listen(voidOnStripe))
-	app.Jobs(SyncInvoice{}, ReportPayment{})
+	app.Listeners(laravel.Listen(queueSync), laravel.Listen(markPaidOutOfBand), laravel.Listen(queuePartialPayment), laravel.Listen(voidOnStripe),
+		laravel.Listen(queueCustomerUpdates),
+	)
+	app.Jobs(SyncInvoice{}, ReportPayment{}, UpdateCustomer{})
 
 	// Stripe signs its webhook instead of sending a CSRF token or a session.
 	app.Bare(func(route *routing.Router, _ *config.Config) {
