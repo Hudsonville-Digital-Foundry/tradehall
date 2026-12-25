@@ -49,18 +49,20 @@ const (
 // InboundEmail records each message received, so one fetched twice is handled once and staff can
 // see why one didn't become a ticket.
 type InboundEmail struct {
-	ID          int64     `json:"id"`
-	MessageID   string    `json:"message_id"`
-	FromAddress string    `json:"from_address"`
-	FromName    string    `json:"from_name"`
-	Subject     string    `json:"subject"`
-	Outcome     Outcome   `json:"outcome"`
-	Detail      string    `json:"detail"`
-	TicketID    *int64    `json:"ticket_id"`
-	UserID      *int64    `json:"user_id"`
-	Source      string    `json:"source"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID          int64   `json:"id"`
+	MessageID   string  `json:"message_id"`
+	FromAddress string  `json:"from_address"`
+	FromName    string  `json:"from_name"`
+	Subject     string  `json:"subject"`
+	Outcome     Outcome `json:"outcome"`
+	Detail      string  `json:"detail"`
+	TicketID    *int64  `json:"ticket_id"`
+	UserID      *int64  `json:"user_id"`
+	// EmailThreadID is the conversation on a client's Messages tab the email answered.
+	EmailThreadID *int64    `json:"email_thread_id"`
+	Source        string    `json:"source"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
 }
 
 func createInboundEmailsTable(ctx context.Context) error {
@@ -126,6 +128,14 @@ func deliver(ctx context.Context, config InboundConfig, email Email, record *Inb
 	}
 
 	body := StripQuoted(email.Text)
+	if threadID, party, id, found, err := threadTokenIn(ctx, config.Address, email.Recipients); err != nil {
+		return "", "", err
+	} else if found {
+		if body == "" {
+			return Rejected, "The email had no new text.", nil
+		}
+		return replyToThread(ctx, email, body, attachmentNames(email.Attachments), threadID, party, id, record)
+	}
 	attachments, skipped := importable(email.Attachments)
 	if len(skipped) > 0 {
 		body = strings.TrimSpace(body + "\n\n[Attachments weren't imported: " + strings.Join(skipped, ", ") + "]")
@@ -346,6 +356,19 @@ func send(ctx context.Context, ticketID, userID int64, to mail.Recipient, m tick
 	}
 
 	return mail.To(to).Queue(ctx, mailable)
+}
+
+func attachmentNames(all []NewAttachment) []string {
+	names := make([]string, 0, len(all))
+	for _, a := range all {
+		name := a.Name
+		if name == "" {
+			name = "unnamed file"
+		}
+		names = append(names, name)
+	}
+
+	return names
 }
 
 // importable splits an email's files into those that go on the reply and the names of the rest:

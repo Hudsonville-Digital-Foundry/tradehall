@@ -11,7 +11,6 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/event"
-	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 	"go.laravel.com/validation"
@@ -20,7 +19,6 @@ import (
 
 	"tradehall/core/access"
 	"tradehall/core/branding"
-	"tradehall/core/live"
 	"tradehall/core/models"
 )
 
@@ -45,7 +43,7 @@ type ErrCantTextContact struct{ Reason string }
 func (e *ErrCantTextContact) Error() string { return e.Reason }
 
 // SendClientText texts a contact outside any ticket. Their reply comes back to the same
-// conversation on the client's Texts tab. A number's first text names the business and says how
+// conversation on the client's Messages tab. A number's first text names the business and says how
 // to stop, as carriers expect.
 func SendClientText(ctx context.Context, contact models.ClientContact, body string, by *models.User) (TextMessage, error) {
 	phone, ok := contact.Mobile()
@@ -127,7 +125,7 @@ func TicketFromText(ctx context.Context, text TextMessage) (Ticket, error) {
 	return ticket, err
 }
 
-// markConversationRead clears the unread replies on a client's Texts tab.
+// markConversationRead clears unread text replies from contacts, as opening them on Messages does.
 func markConversationRead(ctx context.Context, contactIDs []int64) error {
 	if len(contactIDs) == 0 {
 		return nil
@@ -163,59 +161,6 @@ func clientTexts(ctx context.Context, clientID int64, limit int) ([]models.Clien
 	}
 
 	return contacts, withFormattedPhones(texts), nil
-}
-
-type textableContact struct {
-	ID       int64  `json:"id"`
-	Name     string `json:"name"`
-	Phone    string `json:"phone"`
-	OptedOut bool   `json:"opted_out"`
-}
-
-func clientTextsIndex(r *web.Request) *web.Response {
-	user := models.CurrentUser(r)
-	if err := access.Authorize(r, user, manageTickets); err != nil {
-		return web.Fail(err)
-	}
-	client, err := model.FromRoute[models.Client](r, "client")
-	if err != nil {
-		return web.Fail(err)
-	}
-	contacts, texts, err := clientTexts(r, client.ID, 200)
-	if err != nil {
-		return web.Fail(err)
-	}
-	ids := []int64{}
-	textable := []textableContact{}
-	for _, c := range contacts {
-		ids = append(ids, c.ID)
-		if phone, ok := c.Mobile(); ok {
-			out, err := optedOut(r, phone)
-			if err != nil {
-				return web.Fail(err)
-			}
-			textable = append(textable, textableContact{ID: c.ID, Name: c.Name, Phone: models.FormatPhone(phone), OptedOut: out})
-		}
-	}
-	if err := markConversationRead(r, ids); err != nil {
-		return web.Fail(err)
-	}
-	ready, err := servicesOf(r).CanText(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	calls, err := CurrentCallSettings(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return inertia.Render("Support/ClientTexts", inertia.Props{
-		"client":   client,
-		"texts":    live.Prop(texts, textsChannel, TextsChanged{}),
-		"contacts": live.Prop(textable, textsChannel, TextsChanged{}),
-		"ready":    ready,
-		"can_call": calls.ForwardTo != "",
-	})
 }
 
 type ClientTextForm struct {
@@ -258,7 +203,7 @@ func storeClientText(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.Redirect(fmt.Sprintf("/clients/%d/texts", client.ID))
+	return web.Redirect(messagesPath(client.ID, fmt.Sprintf("t%d", contact.ID)))
 }
 
 func storeTicketFromText(r *web.Request) *web.Response {

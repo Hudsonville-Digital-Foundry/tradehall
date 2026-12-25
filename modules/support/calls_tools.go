@@ -12,7 +12,7 @@ import (
 	"tradehall/core/tools"
 )
 
-// callTools let an assistant do what the Calls page and a client's Texts tab do.
+// callTools let an assistant do what the Calls page and a client's Messages tab do.
 func callTools() []tools.Tool {
 	callID := map[string]any{"type": "integer"}
 	object := func(properties map[string]any, required ...string) map[string]any {
@@ -97,7 +97,7 @@ func callTools() []tools.Tool {
 		},
 		{
 			Name: "support_send_text", Module: "support", Title: "Text a contact",
-			Description: "Text a client contact outside any ticket. Their reply comes back to the client's Texts tab. This " +
+			Description: "Text a client contact outside any ticket. Their reply comes back to the client's Messages tab. This " +
 				"texts the client, so confirm the wording with the user first. Not for marketing.",
 			Schema: object(map[string]any{
 				"contact_id": map[string]any{"type": "integer"},

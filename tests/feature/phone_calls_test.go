@@ -416,7 +416,7 @@ func TestStaffCanTextAContactOutsideATicketAndTheReplyStaysInTheConversation(t *
 	owner := tests.Owner(c)
 
 	c.ActingAs(owner).Post(fmt.Sprintf("/clients/%d/texts", client.ID), url.Values{"contact_id": {fmt.Sprint(contact.ID)}, "body": {"Your new laptop arrived. Want it Tuesday?"}}).
-		AssertRedirect(fmt.Sprintf("/clients/%d/texts", client.ID))
+		AssertRedirect(fmt.Sprintf("/clients/%d/messages?thread=t%d", client.ID, contact.ID))
 	sent := twilio.texts()
 	if len(sent) != 1 || !strings.HasSuffix(sent[0].Get("Body"), "Want it Tuesday? Reply STOP to opt out.") {
 		t.Fatalf("texted %v", sent)
@@ -431,7 +431,7 @@ func TestStaffCanTextAContactOutsideATicketAndTheReplyStaysInTheConversation(t *
 		t.Errorf("%d tickets opened, want none", n)
 	}
 
-	c.ActingAs(owner).Get(fmt.Sprintf("/clients/%d/texts", client.ID)).AssertOK()
+	c.ActingAs(owner).Get(fmt.Sprintf("/clients/%d/messages?thread=t%d", client.ID, contact.ID)).AssertOK()
 	if read, _ := model.Find[support.TextMessage](c.Context(), reply.ID); read.ResolvedAt == nil {
 		t.Error("opening the tab didn't mark the reply read")
 	}

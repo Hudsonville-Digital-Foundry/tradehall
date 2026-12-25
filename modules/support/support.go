@@ -24,6 +24,7 @@ import (
 	"tradehall/core/dashboard"
 	"tradehall/core/fields"
 	"tradehall/core/models"
+	"tradehall/core/notify"
 	"tradehall/core/signals"
 	"tradehall/core/tools"
 )
@@ -114,6 +115,7 @@ func (s *Support) Register(app *laravel.Registrar) error {
 		db.Migration{Name: "2026_12_08_800001_copy_text_opt_outs_to_delivery_statuses", Run: copyOptOuts},
 		db.Migration{Name: "2026_12_09_000001_add_channel_to_tickets", Run: addTicketChannels},
 		db.Migration{Name: "2026_12_10_100000_create_phone_calls_tables", Run: createCallTables},
+		db.Migration{Name: "2026_12_25_100000_create_email_threads_tables", Run: createEmailThreadTables},
 	)
 	app.Jobs(SendText{}, ScreenText{})
 
@@ -176,7 +178,11 @@ func (s *Support) Register(app *laravel.Registrar) error {
 			route.Post("/support/texts/{text}/assignment", assignText)
 			route.Post("/support/texts/{text}/dismissal", dismissText)
 			route.Get("/settings/texts", editTextSettings)
-			route.Get("/clients/{client}/texts", clientTextsIndex)
+			route.Get("/clients/{client}/messages", clientMessagesIndex)
+			route.Post("/clients/{client}/messages", storeClientMessage)
+			route.Post("/clients/{client}/messages/{thread}/replies", storeThreadReply)
+			route.Post("/clients/{client}/messages/{thread}/ticket", storeTicketFromThread)
+			route.Get("/clients/{client}/texts", clientTextsRedirect)
 			route.Post("/clients/{client}/texts", storeClientText)
 			route.Post("/clients/{client}/texts/{text}/ticket", storeTicketFromText)
 
@@ -239,8 +245,12 @@ func (*Support) PortalNavigation() []core.NavItem {
 func (*Support) ClientTabs() []core.ClientTab {
 	return []core.ClientTab{
 		{Label: "Tickets", Path: "/clients/{client}/tickets", Group: core.ClientSupport, Order: 10, Permission: viewTickets, Summary: ticketSummary},
-		{Label: "Texts", Path: "/clients/{client}/texts", Group: core.ClientSupport, Order: 11, Permission: manageTickets},
+		{Label: "Messages", Path: "/clients/{client}/messages", Group: core.ClientSupport, Order: 11, Permission: manageTickets, Summary: messagesSummary},
 	}
+}
+
+func (*Support) Notifications() []notify.Kind {
+	return []notify.Kind{{Key: messageReplyKind, Label: "A client answers an email you sent from Messages", Permission: manageTickets}}
 }
 
 func (*Support) CustomFields() []fields.Entity {
@@ -252,7 +262,7 @@ func (*Support) CustomFields() []fields.Entity {
 }
 
 func (*Support) Tools() []tools.Tool {
-	return slices.Concat(allTools(), textTools(), callTools())
+	return slices.Concat(allTools(), textTools(), callTools(), messageTools())
 }
 
 func (*Support) Settings() []core.SettingsSection {
