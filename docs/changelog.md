@@ -4,11 +4,12 @@ What changed in each release, for the people running Tradehall. Each section ope
 
 ## 0.13.0
 
-Talk with clients outside tickets. A client's Texts tab becomes Messages, where staff email or text a contact and the answers come back to the same conversation.
+Talk with clients outside tickets, and keep their billing addresses. A client's Texts tab becomes Messages, where staff email or text a contact and the answers come back to the same conversation. Clients now have a billing address, which goes on printed invoices and to Stripe for sales tax.
 
 ### New
 
 - **Messages.** Under a client's Support tabs, **Send a message** emails or texts one of their contacts, starting on the contact's preferred channel and saying why a channel is off (no address, a bounce, no mobile, a STOP reply, or Twilio not connected). The client sees an ordinary email from the staff member, signed with your business name, or an ordinary text. Their answer joins the same conversation, unread until someone opens it, and the staff member who last wrote gets an email they can answer from and a phone notification. **Make a ticket** turns an answered conversation into a ticket with the conversation so far as an internal note. Emails are tracked like ticket replies, so delivered, opened, and bounced show under each one. Answers only come back once [email-to-ticket](email-to-ticket.md) is set up; until then they go to your sending address and the form says so. `support_list_messages`, `support_get_email_thread`, `support_send_message`, `support_reply_email`, and `support_open_ticket_from_email` let Claude do the same, and the ones that send ask the model to check the wording with you first. See [Messages](messages.md).
+- **Billing addresses.** Add a client's street, city, state, postal code, and two-letter country when you add or edit them. It shows on the client page and under the client's name on printed invoices and quotes. A sub-brand without its own address is billed at its main client's. Tradehall sends the address to the client's Stripe customer when it creates one and whenever the client is saved, so Stripe Tax can work out sales tax. `clients_create` and `clients_update` take `address`, and `clients_get` returns `billing_address`. See [Clients and contacts](clients-and-contacts.md#billing-address) and [Stripe](stripe.md).
 
 ### Changed
 
@@ -16,6 +17,7 @@ Talk with clients outside tickets. A client's Texts tab becomes Messages, where 
 
 ### After you update
 
+- If you use Stripe Tax, add each client's billing address in Tradehall. Saving a client with an address replaces the one on its Stripe customer, so keep addresses in Tradehall from now on. A client with no address in Tradehall keeps the one Stripe has.
 - For clients' answers to come back, set up [email-to-ticket](email-to-ticket.md) if you haven't: `SUPPORT_INBOUND_ADDRESS` plus the webhook or IMAP. The phone notification for answers starts on for staff who already get notifications; turn it off under Settings > Notifications if you don't want it.
 
 ## 0.12.1
