@@ -43,6 +43,7 @@ var migrations = []db.Migration{
 	{Name: "2026_12_10_950000_create_audit_log_table", Run: audit.Migrate},
 	{Name: "2026_12_10_960000_add_sso_subject_to_users", Run: addSSOSubjectToUsers},
 	{Name: "2026_12_11_600000_create_live_events_table", Run: live.Migrate},
+	{Name: "2026_12_25_000000_add_billing_address_to_clients", Run: addBillingAddressToClients},
 }
 
 func createCoreTables(ctx context.Context) error {
@@ -301,6 +302,17 @@ func addParentToClients(ctx context.Context) error {
 func addArchivedAtToClients(ctx context.Context) error {
 	return schema.Alter(ctx, "clients", func(table *schema.Blueprint) {
 		table.Timestamp("archived_at").Nullable().Index()
+	})
+}
+
+func addBillingAddressToClients(ctx context.Context) error {
+	return schema.Alter(ctx, "clients", func(table *schema.Blueprint) {
+		table.String("address_line1").Nullable()
+		table.String("address_line2").Nullable()
+		table.String("city").Nullable()
+		table.String("state").Nullable()
+		table.String("postal_code").Nullable()
+		table.String("country").Nullable()
 	})
 }
 

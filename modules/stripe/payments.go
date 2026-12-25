@@ -19,41 +19,6 @@ import (
 	"tradehall/modules/invoicing"
 )
 
-// customerFor returns the client's Stripe customer, creating it on first use.
-func customerFor(ctx context.Context, clientID int64) (Customer, error) {
-	customer, err := model.Query[Customer]().WhereEq("client_id", clientID).First(ctx)
-	if !db.IsNotFound(err) {
-		return customer, err
-	}
-
-	client, err := model.Find[models.Client](ctx, clientID)
-	if err != nil {
-		return customer, err
-	}
-
-	// Stripe emails invoices to the customer's address, so use the first address Tradehall would.
-	params := url.Values{"name": {client.Name}, "metadata[tradehall_client_id]": {id(client.ID)}}
-	recipients, err := models.BillingRecipients(ctx, clientID)
-	if err != nil {
-		return customer, err
-	}
-	if len(recipients) > 0 {
-		params.Set("email", recipients[0].MailAddress().Email)
-	}
-	created, err := post(ctx, "/customers", params, "")
-	if err != nil {
-		return customer, asBadGateway(err)
-	}
-	stripeID, err := idOf(created)
-	if err != nil {
-		return customer, err
-	}
-
-	customer = Customer{ClientID: clientID, CustomerID: stripeID}
-
-	return customer, model.Create(ctx, &customer)
-}
-
 // settleCheckout settles a Checkout Session once Stripe reports it paid. It is safe to call from
 // both the return page and the webhook. It returns nil when there was nothing to settle.
 func settleCheckout(ctx context.Context, session Object) (*invoicing.Invoice, error) {
