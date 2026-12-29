@@ -60,6 +60,8 @@ function SendForm({ client, forms, records }: Pick<Props, 'client' | 'forms' | '
         record: records.some((record) => record.value === preset) ? preset : '',
         due_on: '',
         message: '',
+        delivery: 'email',
+        link_for: '',
     });
     const { data, setData, errors, processing } = form;
     const groups = [...new Set(records.map((record) => record.group))];
@@ -79,7 +81,14 @@ function SendForm({ client, forms, records }: Pick<Props, 'client' | 'forms' | '
     }
 
     return (
-        <Panel title="Send a form" description="Their portal contacts get an email with a link to fill it in.">
+        <Panel
+            title="Send a form"
+            description={
+                data.delivery === 'link'
+                    ? 'Makes a link anyone can fill it in from without signing in. Nobody is emailed; copy or text the link.'
+                    : 'Their portal contacts get an email with a link to fill it in.'
+            }
+        >
             <form
                 onSubmit={(e) => {
                     e.preventDefault();
@@ -136,9 +145,29 @@ function SendForm({ client, forms, records }: Pick<Props, 'client' | 'forms' | '
                         onChange={(e) => setData('message', e.target.value)}
                     />
                 </Field>
-                <div>
+                <Field label="How" error={errors.delivery}>
+                    <select
+                        className={inputClass}
+                        value={data.delivery}
+                        onChange={(e) => setData('delivery', e.target.value)}
+                    >
+                        <option value="email">Email their portal contacts</option>
+                        <option value="link">Make a link to copy or text</option>
+                    </select>
+                </Field>
+                {data.delivery === 'link' && (
+                    <Field label="For" error={errors.link_for} hint="Who'll fill it in. Doesn't need to be a contact.">
+                        <input
+                            className={inputClass}
+                            placeholder="Optional, such as Mary Kasa"
+                            value={data.link_for}
+                            onChange={(e) => setData('link_for', e.target.value)}
+                        />
+                    </Field>
+                )}
+                <div className="md:col-span-2">
                     <Button type="submit" disabled={processing}>
-                        Send
+                        {data.delivery === 'link' ? 'Make link' : 'Send'}
                     </Button>
                 </div>
             </form>

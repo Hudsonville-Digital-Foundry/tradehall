@@ -21,19 +21,42 @@ import (
 // ErrNotOpen is returned when submitting a request that was already submitted.
 var ErrNotOpen = errors.New("this form was already submitted")
 
-// RequestSent is dispatched when staff send a form to a client.
+// RequestSent is dispatched when staff send a form to a client. Link is set when the form goes out
+// as a link staff copy or text, and then the client's contacts aren't emailed.
 type RequestSent struct {
 	Request Request
 	By      models.User
+	Link    *Link
 }
 
 // FormSubmitted is dispatched when a client submits a form. Created says the submission made the
-// record it's now attached to.
+// record it's now attached to. By is the signed-in person who sent it; it's empty (ID 0) when the
+// form came in through a link, and Person names who the link was for.
 type FormSubmitted struct {
 	Request Request
 	Form    Form
 	By      models.User
+	Person  string
 	Created bool
+}
+
+// ByLink says the form came in through a link, from someone who wasn't signed in.
+func (e FormSubmitted) ByLink() bool {
+	return e.By.ID == 0
+}
+
+// Submitter is who sends a form: a signed-in user, or, through a link, only a name.
+type Submitter struct {
+	User *models.User
+	Name string
+}
+
+func (s Submitter) name() string {
+	if s.User != nil {
+		return s.User.Name
+	}
+
+	return s.Name
 }
 
 // Destination is the record a request is attached to.
@@ -48,6 +71,9 @@ type NewRequest struct {
 	Record   *Destination
 	DueOn    *date.Date
 	Message  string
+	// Link, when set, makes a link to fill it in without signing in, instead of emailing the
+	// client's contacts.
+	Link *NewLink
 }
 
 // NewFile is a file uploaded to a file question.
@@ -56,14 +82,22 @@ type NewFile struct {
 	Data []byte
 }
 
-// Send asks a client to fill in a form, and emails them.
+// Send asks a client to fill in a form, and emails them, or makes a link to it when input.Link is
+// set.
 func Send(ctx context.Context, form Form, input NewRequest, by models.User) (Request, error) {
 	request, err := newRequest(ctx, form, input, &by.ID)
 	if err != nil {
 		return Request{}, err
 	}
+	sent := RequestSent{Request: request, By: by}
+	if input.Link != nil {
+		if sent.Link, err = MakeLink(ctx, &request, *input.Link); err != nil {
+			return Request{}, err
+		}
+		sent.Request = request
+	}
 
-	return request, event.Dispatch(ctx, RequestSent{Request: request, By: by})
+	return request, event.Dispatch(ctx, sent)
 }
 
 // Start opens a request for a form clients can start themselves, such as a new project request.
@@ -116,16 +150,16 @@ func attachable(ctx context.Context, clientID int64, destination Destination) (R
 // questions map to, creates the record the form makes, and dispatches FormSubmitted. problems are
 // keyed answers.<question key> for the client to fix.
 func Submit(ctx context.Context, request Request, by models.User, raw Answers, uploads map[string][]NewFile) (Request, map[string]string, error) {
-	return save(ctx, request, by, raw, uploads, true)
+	return save(ctx, request, Submitter{User: &by}, raw, uploads, true)
 }
 
 // SaveDraft keeps a client's answers so far without submitting, so they can finish later.
 // Required questions may still be empty, but answers given must be valid.
 func SaveDraft(ctx context.Context, request Request, by models.User, raw Answers, uploads map[string][]NewFile) (Request, map[string]string, error) {
-	return save(ctx, request, by, raw, uploads, false)
+	return save(ctx, request, Submitter{User: &by}, raw, uploads, false)
 }
 
-func save(ctx context.Context, request Request, by models.User, raw Answers, uploads map[string][]NewFile, final bool) (Request, map[string]string, error) {
+func save(ctx context.Context, request Request, by Submitter, raw Answers, uploads map[string][]NewFile, final bool) (Request, map[string]string, error) {
 	if request.Status != Open {
 		return request, nil, ErrNotOpen
 	}
@@ -191,12 +225,21 @@ func save(ctx context.Context, request Request, by models.User, raw Answers, upl
 		}
 
 		now := date.Now(ctx)
-		err := model.Update(ctx, &request, db.Values{
-			"status":       Submitted,
-			"answers":      db.JSON[Answers]{V: answers},
-			"submitted_by": by.ID,
-			"submitted_at": now,
-		})
+		values := db.Values{
+			"status":         Submitted,
+			"answers":        db.JSON[Answers]{V: answers},
+			"submitted_by":   nil,
+			"submitted_name": nil,
+			"submitted_at":   now,
+		}
+		user := models.User{}
+		if by.User != nil {
+			user = *by.User
+			values["submitted_by"] = user.ID
+		} else {
+			values["submitted_name"] = by.Name
+		}
+		err := model.Update(ctx, &request, values)
 		if err != nil {
 			return err
 		}
@@ -206,7 +249,7 @@ func save(ctx context.Context, request Request, by models.User, raw Answers, upl
 			return err
 		}
 
-		return event.Dispatch(ctx, FormSubmitted{Request: request, Form: form, By: by, Created: created})
+		return event.Dispatch(ctx, FormSubmitted{Request: request, Form: form, By: user, Person: by.name(), Created: created})
 	})
 	if err != nil {
 		for _, upload := range stored {
@@ -356,7 +399,7 @@ func storeFile(ctx context.Context, disk *files.Disk, request Request, question 
 
 // Reopen lets the client change a submitted form. Their answers stay filled in.
 func Reopen(ctx context.Context, request *Request) error {
-	return model.Update(ctx, request, db.Values{"status": Open, "submitted_at": nil, "submitted_by": nil})
+	return model.Update(ctx, request, db.Values{"status": Open, "submitted_at": nil, "submitted_by": nil, "submitted_name": nil})
 }
 
 // Delete removes a request and its files.

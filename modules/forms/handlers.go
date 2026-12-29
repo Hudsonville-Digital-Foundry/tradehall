@@ -19,6 +19,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"tradehall/core"
 	"tradehall/core/access"
 	"tradehall/core/fields"
 	"tradehall/core/files"
@@ -90,6 +91,10 @@ type RequestInput struct {
 	Record   string     `json:"record"`
 	DueOn    *date.Date `json:"due_on"`
 	Message  string     `json:"message"`
+	// Delivery is "email" (the default) to email the client's portal contacts, or "link" for a
+	// link staff copy or text to anyone.
+	Delivery string `json:"delivery"`
+	LinkFor  string `json:"link_for"`
 }
 
 func (f *RequestInput) Rules() validation.Rules {
@@ -97,6 +102,8 @@ func (f *RequestInput) Rules() validation.Rules {
 		rule.Field(&f.FormID, rule.Required, model.Exists[Form]()),
 		rule.Field(&f.ClientID, rule.Required, model.Exists[models.Client]()),
 		rule.Field(&f.Message, rule.Max(5000)),
+		rule.Field(&f.Delivery, rule.In("", "email", "link")),
+		rule.Field(&f.LinkFor, rule.Max(maxLinkFor)),
 	)
 }
 
@@ -425,7 +432,11 @@ func storeRequest(r *web.Request) *web.Response {
 	if !ok {
 		return web.Fail(fieldError("record", "Choose a record from the list."))
 	}
-	request, err := Send(r, form, NewRequest{ClientID: input.ClientID, Record: destination, DueOn: input.DueOn, Message: input.Message}, *user)
+	newRequest := NewRequest{ClientID: input.ClientID, Record: destination, DueOn: input.DueOn, Message: input.Message}
+	if input.Delivery == "link" {
+		newRequest.Link = &NewLink{For: input.LinkFor}
+	}
+	request, err := Send(r, form, newRequest, *user)
 	if errors.Is(err, ErrNotAttachable) {
 		return web.Fail(fieldError("record", "That record belongs to another client."))
 	}
@@ -433,7 +444,11 @@ func storeRequest(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "toast", "Form sent.")
+	if newRequest.Link != nil {
+		inertia.Flash(r, "toast", "Link ready. Copy it or text it from here.")
+	} else {
+		inertia.Flash(r, "toast", "Form sent.")
+	}
 
 	return web.Redirect(requestPath(request))
 }
@@ -478,8 +493,20 @@ func showRequest(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	canText := false
+	if texter := core.RegistryFrom(r).Texter(); texter != nil && canSend {
+		if canText, err = texter.CanText(r); err != nil {
+			return web.Fail(err)
+		}
+	}
+	var link *Link
+	if canSend {
+		link = LinkOf(r, request)
+	}
 
 	return inertia.Render("Forms/Request", inertia.Props{
+		"link":         link,
+		"can_text":     canText,
 		"request":      request,
 		"message_html": markdown.NoteOf(request.Message),
 		"questions":    rendered(request.Questions.V),
@@ -505,6 +532,9 @@ func peopleOf(ctx context.Context, request Request) (map[string]string, error) {
 			return nil, err
 		}
 		people[role] = user.Name
+	}
+	if request.SubmittedName != nil {
+		people["submitted_by"] = *request.SubmittedName + " (through a link)"
 	}
 
 	return people, nil
