@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/urls"
 
 	"tradehall/core"
+	"tradehall/core/access"
 	"tradehall/core/models"
 	"tradehall/core/tools"
 )
@@ -412,7 +413,17 @@ func getRequestTool(ctx context.Context, call tools.Invocation) (any, error) {
 		return nil, err
 	}
 
-	return map[string]any{"request": request, "link": LinkOf(ctx, request)}, nil
+	result := map[string]any{"request": request}
+	// The link lets whoever has it change the answers, so only those who may send forms get it.
+	if call.User != nil {
+		if canSend, err := access.Allows(ctx, call.User, sendRequests, requestRecord(request)); err != nil {
+			return nil, err
+		} else if canSend {
+			result["link"] = LinkOf(ctx, request)
+		}
+	}
+
+	return result, nil
 }
 
 type linkToolInput struct {

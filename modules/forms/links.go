@@ -297,7 +297,7 @@ func linkFile(r *web.Request) *web.Response {
 	if failed != nil {
 		return private(failed)
 	}
-	if request.Status != Open {
+	if request.Status != Open || (request.LinkExpiresAt != nil && !date.Now(r).Before(*request.LinkExpiresAt)) {
 		return private(linkGone())
 	}
 

@@ -122,9 +122,11 @@ func TestSomeoneFillsInAFormFromALink(t *testing.T) {
 }
 
 func TestAFormLinkExpires(t *testing.T) {
-	c := tests.New(t)
+	c := tests.New(t, laraveltest.FakeDisk(files.UploadsDisk))
 	mailtest.New(c)
-	form := buildForm(t, c, map[string]any{"name": "Onboarding", "questions": []map[string]any{{"label": "Main contact", "type": "text"}}})
+	form := buildForm(t, c, map[string]any{"name": "Onboarding", "questions": []map[string]any{
+		{"label": "Main contact", "type": "text"}, {"label": "Logo", "type": "file"},
+	}})
 	client := tests.Client(c)
 	sender := tests.StaffWith(c, "forms.requests.send", "forms.requests.view")
 	c.ActingAs(sender).PostJSON("/form-requests", map[string]any{"form_id": form.ID, "client_id": client.ID, "delivery": "link"})
@@ -133,6 +135,12 @@ func TestAFormLinkExpires(t *testing.T) {
 		t.Fatal(err)
 	}
 	token := linkTokenOf(t, c, request.ID)
+	c.Upload("/f/"+token+"/draft", url.Values{}, webtest.File{Field: "files[logo][]", Name: "logo.pdf", Content: pdf}).AssertRedirect("/f/" + token)
+	upload, err := model.Query[forms.Upload]().WhereEq("request_id", request.ID).First(c.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Get(fmt.Sprintf("/f/%s/files/%d", token, upload.ID)).AssertOK()
 	if err := model.Update(c.Context(), &request, db.Values{"link_expires_at": time.Now().Add(-time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
@@ -141,6 +149,7 @@ func TestAFormLinkExpires(t *testing.T) {
 		t.Errorf("state %q", state)
 	}
 	c.PostJSON("/f/"+token+"/submission", map[string]any{"answers": map[string]any{"main_contact": "Mary"}}).AssertInvalid("form")
+	c.Get(fmt.Sprintf("/f/%s/files/%d", token, upload.ID)).AssertNotFound()
 }
 
 func TestAgentsMakeAndTextFormLinks(t *testing.T) {
@@ -189,6 +198,13 @@ func TestAgentsMakeAndTextFormLinks(t *testing.T) {
 		t.Errorf("texting without Twilio: %v", err)
 	}
 
+	viewer, err := call(tests.StaffWith(c, "forms.requests.view"), "forms_get_request", map[string]any{"request_id": sent.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, shown := viewer.(map[string]any)["link"]; shown {
+		t.Error("staff who can only view answers shouldn't get the link, which can change them")
+	}
 	if _, err := call(tests.StaffWith(c, "forms.requests.view"), "forms_revoke_link", map[string]any{"request_id": sent.ID}); err == nil {
 		t.Error("turning a link off needs forms.requests.send")
 	}
