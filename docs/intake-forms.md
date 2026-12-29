@@ -64,6 +64,14 @@ Send a form from the client's **Forms** tab, or **Send a form** on a project pag
 
 Clients can **Save and finish later** as often as they like before they **Send answers**. Their answers are kept as they go, and staff can see them as **Answers so far**. Once a form is submitted it's locked, until staff choose **Reopen for changes**. Answers stay filled in, and files stay unless the client uploads new ones for that question.
 
+### Sending a link instead
+
+Some people can't sign in to the portal: a client you haven't finished setting up, one with no email address yet, or someone the client hands the form to who isn't one of their contacts. For them, pick **Make a link to copy or text** under **How** when you send the form, and optionally say who it's for. Nobody is emailed. The form's page shows the link, with **Copy** and, once [texting](text-messages.md) is set up, **Text it to** any phone number. Only text someone who expects it.
+
+Anyone with the link can fill in that one form without signing in. They can **Save and finish later** and come back to the same link, and they can **Send answers** once: after that the link only says thanks. **Reopen for changes** opens it again. A link works for 30 days, until the form is sent, or until you **Turn off the link**. **New link** replaces it, and the old one stops working. You can also make a link for a form you already emailed.
+
+The page shows your logo, the form, and its note, and nothing else about the client. It isn't indexed by search engines. Answers fill fields and make records the same way as answers from the portal, and the submission shows who the link was for, such as "Mary Kasa (through a link)". Treat a link like a password: whoever has it can read and change the answers saved so far.
+
 When a client submits a form you sent, you get an email. Every submission shows in the client's activity, publishes `forms.form_submitted`, and sends agents the `forms.form_submitted` signal. Sending publishes `forms.request_sent`. A public form publishes and signals `forms.inquiry_received`.
 
 Don't use forms for health or other sensitive personal information, such as a medical consent form. Tradehall stores answers like any other client record.
@@ -74,8 +82,8 @@ Don't use forms for health or other sensitive personal information, such as a me
 | --- | --- |
 | `forms.forms.manage` | Building and archiving forms, including public ones |
 | `forms.requests.view` | Seeing sent forms and their answers |
-| `forms.requests.send` | Sending forms, reopening them, and deleting them |
+| `forms.requests.send` | Sending forms, making, texting, and turning off their links, reopening them, and deleting them |
 
 ## For agents and MCP clients
 
-`forms_list`, `forms_create`, `forms_update`, `forms_send`, `forms_list_requests`, and `forms_get_request`. Another module offers its records to forms through `FormTargets`; see [Writing a module](modules.md).
+`forms_list`, `forms_create`, `forms_update`, `forms_send`, `forms_list_requests`, `forms_get_request`, and `forms_reopen_request`. `forms_send` with `delivery: "link"` makes a link instead of emailing, and `forms_create_link`, `forms_text_link`, and `forms_revoke_link` make, text, and turn off a form's link; `forms_text_link` asks the model to confirm the number with you first. `forms.form_submitted` has `by_link` set for a form that came in through a link. Another module offers its records to forms through `FormTargets`; see [Writing a module](modules.md).

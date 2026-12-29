@@ -69,10 +69,11 @@ func (*Forms) Events() []catalog.Kind {
 			Module: "forms",
 			Label:  "Form submitted",
 			Description: "A client submitted a form. request.answers holds the answers by question key; " +
-				"created is true when the submission made the record in record_type and record_id.",
+				"created is true when the submission made the record in record_type and record_id. by_link is true when it came in " +
+				"through a link from someone not signed in; then submitted_by has only the name the link was for.",
 			Example: map[string]any{
 				"request": request, "created": true,
-				"submitted_by": map[string]any{"id": 12, "name": "Todd Becker", "email": "todd@becker.test"},
+				"submitted_by": map[string]any{"id": 12, "name": "Todd Becker", "email": "todd@becker.test"}, "by_link": false,
 			},
 		},
 		{
@@ -97,6 +98,9 @@ func (*Forms) Signals() []signals.Kind {
 }
 
 func emailSent(ctx context.Context, e RequestSent) error {
+	if e.Link != nil {
+		return nil
+	}
 	recipients, err := models.Recipients(ctx, e.Request.ClientID)
 	if err != nil || len(recipients) == 0 {
 		return err
@@ -118,11 +122,18 @@ func emailSent(ctx context.Context, e RequestSent) error {
 }
 
 func recordSent(ctx context.Context, e RequestSent) error {
+	description := fmt.Sprintf("%s sent the form \"%s\"", e.By.Name, e.Request.Title)
+	if e.Link != nil {
+		description = fmt.Sprintf("%s made a link to the form \"%s\"", e.By.Name, e.Request.Title)
+		if e.Link.For != nil {
+			description += " for " + *e.Link.For
+		}
+	}
 	_, err := activity.Record(ctx, activity.Entry{
 		ClientID:        e.Request.ClientID,
 		UserID:          &e.By.ID,
 		Module:          "forms",
-		Description:     fmt.Sprintf("%s sent the form \"%s\"", e.By.Name, e.Request.Title),
+		Description:     description,
 		URL:             requestPath(e.Request),
 		VisibleToClient: true,
 	})
@@ -152,7 +163,7 @@ func emailSubmitted(ctx context.Context, e FormSubmitted) error {
 		return err
 	}
 
-	message := SubmittedMail{Client: client.Name, Person: e.By.Name, Title: e.Request.Title, URL: urls.To(ctx, requestPath(e.Request))}
+	message := SubmittedMail{Client: client.Name, Person: e.Person, Title: e.Request.Title, URL: urls.To(ctx, requestPath(e.Request))}
 	if e.Created && e.Request.RecordType != nil {
 		message.Created = *e.Request.RecordType
 	}
@@ -161,14 +172,19 @@ func emailSubmitted(ctx context.Context, e FormSubmitted) error {
 }
 
 func recordSubmitted(ctx context.Context, e FormSubmitted) error {
-	_, err := activity.Record(ctx, activity.Entry{
+	entry := activity.Entry{
 		ClientID:        e.Request.ClientID,
-		UserID:          &e.By.ID,
 		Module:          "forms",
-		Description:     fmt.Sprintf("%s submitted the form \"%s\"", e.By.Name, e.Request.Title),
+		Description:     fmt.Sprintf("%s submitted the form \"%s\"", e.Person, e.Request.Title),
 		URL:             requestPath(e.Request),
 		VisibleToClient: true,
-	})
+	}
+	if e.ByLink() {
+		entry.Description += " through a link"
+	} else {
+		entry.UserID = &e.By.ID
+	}
+	_, err := activity.Record(ctx, entry)
 
 	return err
 }
@@ -177,17 +193,27 @@ func publishSubmitted(ctx context.Context, e FormSubmitted) error {
 	return catalog.Publish(ctx, "forms.form_submitted", &e.Request.ClientID, map[string]any{
 		"request":      e.Request,
 		"created":      e.Created,
-		"submitted_by": map[string]any{"id": e.By.ID, "name": e.By.Name, "email": e.By.Email},
+		"submitted_by": submittedBy(e),
+		"by_link":      e.ByLink(),
 	})
 }
 
+// submittedBy is who sent the form, for automations: the user, or the name a link was for.
+func submittedBy(e FormSubmitted) map[string]any {
+	if e.ByLink() {
+		return map[string]any{"id": nil, "name": e.Person, "email": nil}
+	}
+
+	return map[string]any{"id": e.By.ID, "name": e.By.Name, "email": e.By.Email}
+}
+
 func signalSubmitted(ctx context.Context, e FormSubmitted) error {
-	if e.By.IsStaff() {
+	if !e.ByLink() && e.By.IsStaff() {
 		return nil
 	}
 
 	summary := fmt.Sprintf("%s submitted the form \"%s\". Read the answers with forms_get_request (request_id %d).",
-		e.By.Name, e.Request.Title, e.Request.ID)
+		e.Person, e.Request.Title, e.Request.ID)
 	if e.Created && e.Request.RecordType != nil {
 		summary += fmt.Sprintf(" It created a new %s (id %d).", *e.Request.RecordType, *e.Request.RecordID)
 	}

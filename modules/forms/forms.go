@@ -6,7 +6,8 @@
 // (see Target), so forms never writes another module's tables: the module's own Apply and Create
 // functions do.
 //
-// A form with a public address takes answers from anyone, and files them as a lead.
+// A form with a public address takes answers from anyone, and files them as a lead. A request can
+// also have its own link, for someone without a portal login to fill in that one request.
 package forms
 
 import (
@@ -63,6 +64,7 @@ func (*Forms) Register(app *laravel.Registrar) error {
 
 	app.Migrations(db.Migration{Name: "2026_12_07_200000_create_forms_tables", Run: createFormsTables})
 	app.Migrations(db.Migration{Name: "2026_12_24_180000_add_public_forms", Run: addPublicForms})
+	app.Migrations(db.Migration{Name: "2026_12_29_040000_add_form_links", Run: addFormLinks})
 	app.Listeners(
 		laravel.Listen(emailSent),
 		laravel.Listen(recordSent),
@@ -79,6 +81,10 @@ func (*Forms) Register(app *laravel.Registrar) error {
 	app.Web(func(route *routing.Router, _ *config.Config) {
 		route.Get("/inquire/{slug}", inquiryShow)
 		route.Post("/inquire/{slug}", inquiryStore).Middleware(middleware.ThrottlePerMinute(10))
+		route.Get("/f/{token}", linkShow).Middleware(middleware.ThrottlePerMinute(30))
+		route.Post("/f/{token}/submission", linkSubmit).Limits(answerLimits).Middleware(middleware.ThrottlePerMinute(10))
+		route.Post("/f/{token}/draft", linkDraft).Limits(answerLimits).Middleware(middleware.ThrottlePerMinute(20))
+		route.Get("/f/{token}/files/{file}", linkFile).Middleware(middleware.ThrottlePerMinute(30))
 
 		route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 			route.Get("/forms", index)
@@ -93,6 +99,9 @@ func (*Forms) Register(app *laravel.Registrar) error {
 			route.Delete("/form-requests/{request}", destroyRequest)
 			route.Post("/form-requests/{request}/reopening", reopenRequest)
 			route.Get("/form-requests/{request}/files/{file}", showFile)
+			route.Post("/form-requests/{request}/link", storeLink)
+			route.Delete("/form-requests/{request}/link", destroyLink)
+			route.Post("/form-requests/{request}/link/texts", storeLinkText)
 
 			route.Get("/clients/{client}/forms", clientIndex)
 
@@ -147,6 +156,10 @@ func (*Forms) ClientTabs() []core.ClientTab {
 
 func (*Forms) Dashboard() []dashboard.Source {
 	return []dashboard.Source{{Order: 35, Permission: viewRequests, Load: loadDashboard}}
+}
+
+func (*Forms) EncryptedColumns() []core.EncryptedColumn {
+	return []core.EncryptedColumn{{Table: "form_requests", Column: "link_token"}}
 }
 
 func (*Forms) Tools() []tools.Tool {

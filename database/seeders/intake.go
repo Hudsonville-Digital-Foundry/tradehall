@@ -89,6 +89,9 @@ func seedIntake(ctx context.Context, today date.Date, agency models.Client, cont
 	if err != nil {
 		return err
 	}
+	if _, err := forms.MakeLink(ctx, &request, forms.NewLink{For: "Dan Lakeshore"}); err != nil {
+		return err
+	}
 
 	started, err := forms.Start(ctx, saved["new-project-request"], agency.ID)
 	if err != nil {

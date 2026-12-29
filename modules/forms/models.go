@@ -3,6 +3,7 @@ package forms
 import (
 	"time"
 
+	"go.laravel.com/crypt"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 
@@ -64,9 +65,17 @@ type Request struct {
 	DueOn       *date.Date          `json:"due_on"`
 	RequestedBy *int64              `json:"requested_by"`
 	SubmittedBy *int64              `json:"submitted_by"`
-	SubmittedAt *time.Time          `json:"submitted_at"`
-	CreatedAt   time.Time           `json:"created_at"`
-	UpdatedAt   time.Time           `json:"updated_at"`
+	// SubmittedName is who a link was for, when the form came in through it.
+	SubmittedName *string    `json:"submitted_name"`
+	SubmittedAt   *time.Time `json:"submitted_at"`
+	// LinkHash finds the request from its link. LinkToken is the link itself, kept encrypted so
+	// staff can copy it again.
+	LinkHash      *string                  `json:"-"`
+	LinkToken     *crypt.Encrypted[string] `json:"-"`
+	LinkFor       *string                  `json:"link_for"`
+	LinkExpiresAt *time.Time               `json:"link_expires_at"`
+	CreatedAt     time.Time                `json:"created_at"`
+	UpdatedAt     time.Time                `json:"updated_at"`
 
 	Client *models.Client `json:"client,omitzero" model:"belongs_to"`
 }

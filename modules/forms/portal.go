@@ -139,39 +139,14 @@ func portalSave(r *web.Request, final bool) *web.Response {
 		return failed
 	}
 
-	input, err := r.Bind[Submission]()
-	if err != nil {
-		return web.Fail(err)
-	}
-	uploads := map[string][]NewFile{}
-	for key, given := range input.Files {
-		for _, upload := range given {
-			if upload == nil {
-				continue
-			}
-			if upload.Size > maxFileKB*1024 {
-				return web.Fail(fieldError("answers."+key, fmt.Sprintf("Each file must be under %d MB.", maxFileKB/1024)))
-			}
-			file, err := upload.Open()
-			if err != nil {
-				return web.Fail(err)
-			}
-			data, err := io.ReadAll(file)
-			file.Close()
-			if err != nil {
-				return web.Fail(err)
-			}
-			uploads[key] = append(uploads[key], NewFile{Name: upload.Name, Data: data})
-		}
+	answers, uploads, failed := readSubmission(r)
+	if failed != nil {
+		return failed
 	}
 
 	save := Submit
 	if !final {
 		save = SaveDraft
-	}
-	answers := Answers{}
-	for key, value := range input.Answers {
-		answers[key] = listed(value)
 	}
 	submitted, problems, err := save(r, request, *user, answers, uploads)
 	if errors.Is(err, ErrNotOpen) {
@@ -191,6 +166,42 @@ func portalSave(r *web.Request, final bool) *web.Response {
 	}
 
 	return web.Redirect(portalPath(submitted))
+}
+
+// readSubmission reads a posted form's answers and files.
+func readSubmission(r *web.Request) (Answers, map[string][]NewFile, *web.Response) {
+	input, err := r.Bind[Submission]()
+	if err != nil {
+		return nil, nil, web.Fail(err)
+	}
+	uploads := map[string][]NewFile{}
+	for key, given := range input.Files {
+		for _, upload := range given {
+			if upload == nil {
+				continue
+			}
+			if upload.Size > maxFileKB*1024 {
+				return nil, nil, web.Fail(fieldError("answers."+key, fmt.Sprintf("Each file must be under %d MB.", maxFileKB/1024)))
+			}
+			file, err := upload.Open()
+			if err != nil {
+				return nil, nil, web.Fail(err)
+			}
+			data, err := io.ReadAll(file)
+			file.Close()
+			if err != nil {
+				return nil, nil, web.Fail(err)
+			}
+			uploads[key] = append(uploads[key], NewFile{Name: upload.Name, Data: data})
+		}
+	}
+
+	answers := Answers{}
+	for key, value := range input.Answers {
+		answers[key] = listed(value)
+	}
+
+	return answers, uploads, nil
 }
 
 func portalFile(r *web.Request) *web.Response {
